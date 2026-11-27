@@ -1,0 +1,704 @@
+--- PAGE 1 ---
+ 
+--- PAGE 2 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 2 of 20 
+Contents 
+1 Executive Summary 
+2 Project Objectives & Success Criteria 
+3 Proposed Solution & Platform Overview 
+4 Customer Web Storefront 
+5 Customer Mobile App – iOS & Android 
+6 Vendor Portal (Registration to Shipping) 
+7 Admin & Marketplace Operations Console 
+8 Product, Catalog & Inventory Management 
+9 Multi-Vendor Cart, Split Orders & Fulfilment 
+10 Commission, Earnings, Payouts & Settlement 
+11 Seller Dispute Management 
+12 Reporting & Vendor Performance Analytics 
+13 Reviews, Promotions & Notifications 
+14 Payments & Security 
+15 Technical Architecture & Non-Functional Requirements 
+16 Implementation Plan & Timeline 
+17 Testing, Quality Assurance & Launch 
+18 Support & Maintenance 
+19 Deliverables, Assumptions & Client Responsibilities 
+20 Risks & Mitigations 
+21 Investment, Terms & Next Steps 
+A Appendix A – Role & Permission Matrix 
+  
+--- PAGE 3 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 3 of 20 
+1. Executive Summary 
+Hashnate is pleased to submit this proposal to [Client Name] for the design and development of a complete multi-
+vendor e-commerce marketplace: a customer-facing web storefront, a cross-platform mobile shopping app for 
+iOS & Android, a dedicated vendor portal, and a centralized administration and operations console. 
+The objective is to give [Client Name] one unified marketplace where multiple approved vendors can sell 
+products, customers can discover and purchase from different sellers, and the platform owner can centrally 
+manage vendors, catalog, orders, commissions, settlements and operations. 
+The platform includes a complete vendor layer alongside customer commerce: vendor registration and login, 
+approval and verification (KYC), vendor dashboards, store profiles, vendor-level product, inventory and order 
+management, commission management, earnings, payouts, settlement, vendor reports, vendor shipping, split 
+multi-vendor order handling, seller dispute management and vendor performance analytics. 
+Aspect Details 
+Client [Client Name] 
+Service Provider Hashnate (Hashnate Software Engineering (Private) Limited) 
+Project Title Multi-Vendor E-Commerce Marketplace – Web, Mobile App, Vendor & Admin 
+Platform Surfaces Customer web storefront, customer mobile app (iOS & Android), vendor portal, admin & 
+operations console 
+Estimated Timeline 15–20 weeks 
+Total Investment LKR 3,500,000 
+ 
+2. Project Objectives & Success Criteria 
+1. Multi-Vendor Marketplace: enable multiple independent sellers to operate stores within one shared 
+marketplace. 
+2. Unified Customer Journey: provide consistent discovery, cart, checkout, account and order tracking across 
+web and mobile. 
+3. Vendor Self-Service: allow sellers to manage products, inventory, orders, promotions and earnings without 
+routine operator intervention. 
+4. Centralized Marketplace Control: give the platform owner control over vendor approval, catalog, orders, 
+commissions, settlements and policies. 
+5. Secure Commerce: implement role-based access, protected payment flows, auditability and controlled data 
+access. 
+6. Scalable Foundation: support growth in vendors, products, customers and transactions without a 
+fundamental rebuild. 
+Marketplace roles are separated by permission: customers shop and review; vendors manage their own stores, 
+products, orders and earnings; platform staff manage approvals, commissions, settlements and marketplace-wide 
+operations. 
+2.1 Success Criteria 
+• A vendor can apply, be verified and approved, set up a store and publish products without developer 
+involvement. 
+• A customer can buy from several vendors in a single cart and a single checkout, then track each vendor's 
+shipment separately. 
+--- PAGE 4 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 4 of 20 
+• Commission is calculated automatically per configured rule and recorded against every order item. 
+• Vendor earnings, payouts and settlements are traceable, reconcilable and exportable for accounting. 
+• Vendors only ever see their own data; administrators have complete marketplace visibility. 
+• Disputes, returns and refunds follow a defined, auditable workflow with clear ownership. 
+3. Proposed Solution & Platform Overview 
+Hashnate proposes a four-surface commerce platform — customer web storefront, customer mobile app, vendor 
+portal and admin/operations console — unified by a shared backend and data layer. Every surface uses the same 
+APIs and business rules, so a price, stock level, commission rule or order status is always consistent. 
+3.1 Platform Surfaces 
+Surface Primary Users Purpose 
+Customer Web Storefront Shoppers, guests SEO-friendly marketplace for discovery, purchase, reviews and 
+order tracking. 
+Customer Mobile App Shoppers on iOS & Android Native-feel shopping with push notifications, biometrics and 
+deep links. 
+Vendor Portal Vendor owners and staff Self-service store, product, inventory, order, shipping, earnings, 
+dispute and analytics management. 
+Admin & Operations 
+Console 
+Platform owner, operations, 
+finance, support 
+Vendor approval, KYC, commissions, settlements, moderation, 
+disputes, configuration and reporting. 
+ 
+3.2 User Roles 
+• Customer / Guest: browses, buys, reviews and tracks orders across web and mobile. 
+• Vendor Owner: controls the store, catalog, finances and staff accounts. 
+• Vendor Staff: operates products, orders or shipping within permissions granted by the owner. 
+• Marketplace Admin: full control over configuration, vendors, finances and content. 
+• Operations / Support / Finance: restricted admin roles for day-to-day order, dispute and settlement work. 
+A full permission matrix is provided in Appendix A. 
+4. Customer Web Storefront 
+4.1 Customer Registration & Account 
+• Registration with email or mobile number, login, password recovery and email/SMS verification. 
+• Optional social login where supported by the client's chosen providers. 
+• Customer profile, saved addresses, saved payment preferences and communication preferences. 
+• Order history with parent-order and vendor-level status, invoices and reorder shortcuts. 
+• Wishlist, save-for-later and recently viewed products. 
+4.2 Browse, Search & Discovery 
+• Responsive layouts across desktop, tablet and mobile web. 
+• Category/subcategory navigation, search-as-you-type, filters and sorting. 
+• Faceted filtering by price, vendor, brand, rating, availability and category-specific attributes. 
+• SEO-friendly product, category, vendor and campaign pages with structured metadata. 
+--- PAGE 5 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 5 of 20 
+• Featured vendors, trending products, new arrivals and campaign landing pages. 
+• Related products, cross-sell and upsell opportunities. 
+4.3 Product & Vendor Pages 
+• Product pages with images, variants, pricing, stock, seller information and reviews. 
+• Seller comparison when the same product is offered by more than one vendor, where enabled. 
+• Vendor/store pages with seller profile, banner, policies, products and ratings. 
+• Delivery estimate, return policy and seller-specific information on every product page. 
+4.4 Cart & Checkout 
+The storefront cart and checkout journey, including multi-vendor behaviour, is specified in Section 9. 
+5. Customer Mobile App – iOS & Android 
+A single cross-platform codebase will deliver a native-feel shopping application on both major mobile platforms 
+while sharing the same marketplace APIs and business rules as the web experience. 
+5.1 Core Mobile Shopping Experience 
+• Customer registration, login, password recovery and secure sessions. 
+• Home screen with categories, campaigns, featured products and vendors. 
+• Product search, filtering, sorting and vendor/store discovery. 
+• Detailed product pages with gallery, variants, pricing, stock, seller details and reviews. 
+• Wishlist, saved products and recently viewed products. 
+• Multi-vendor cart and unified checkout journey. 
+• Saved delivery addresses and supported payment methods. 
+• Order history with vendor-level fulfilment status and shipment tracking. 
+• Returns, refund requests and dispute reporting from within the app. 
+5.2 Mobile Engagement & Release 
+• Push notifications for order confirmation, processing, shipment, delivery and promotions. 
+• Biometric authentication where supported by the device. 
+• Secure token-based session management. 
+• Deep links for products, vendors and campaigns. 
+• Local caching for improved browsing on slower connections where practical. 
+• App Store and Google Play release preparation, testing and submission support. 
+6. Vendor Portal (Registration to Shipping) 
+The vendor portal gives sellers self-service control over their marketplace operations, while the admin console 
+retains marketplace-wide visibility and authority. The portal is web-based and responsive so vendors can also 
+work from tablets and phones. 
+6.1 Vendor Registration & Login 
+• Public vendor application form capturing business, contact, tax, bank and store information. 
+• Email/mobile verification and acceptance of marketplace terms and seller policies. 
+--- PAGE 6 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 6 of 20 
+• Separate vendor login with password recovery, session control and optional two-factor authentication. 
+• Vendor staff accounts with owner-assigned roles (catalog, orders, shipping, finance, read-only). 
+• Application status tracking: submitted, under review, more information required, approved, rejected, 
+suspended. 
+6.2 Vendor Approval & Verification/KYC 
+• Document upload for business registration, identity of owners/directors, tax and bank proof, according to 
+client policy. 
+• Configurable verification checklist per vendor type or category. 
+• Admin review with approve, reject, request-more-information and conditional approval actions. 
+• Suspension, reactivation and offboarding with product visibility and payout rules applied automatically. 
+• Re-verification reminders when documents expire. 
+• Complete audit trail of every approval decision, reviewer and timestamp. 
+6.3 Vendor Store & Profile 
+• Store name, logo, banner, description, contact details and business hours. 
+• Store-specific shipping, return and warranty policies. 
+• Pickup/dispatch address, holiday/vacation mode and temporary store closure. 
+• Public store page with products, ratings and policies. 
+• Bank/payout details with change control and admin re-verification. 
+6.4 Vendor Dashboard 
+• Real-time summary of sales, orders awaiting action, low-stock items and recent reviews. 
+• Earnings summary: gross sales, commission deducted, net earnings, pending and settled amounts. 
+• Trend charts for orders and revenue by day, week and month. 
+• Alerts for new orders, cancellations, returns, disputes, policy updates and settlements. 
+6.5 Vendor Product Management 
+• Product creation and editing with title, description, category, attributes, SKU, media, pricing and stock. 
+• Simple and multi-variant products (size, colour and category-specific options). 
+• Bulk upload and update of products, prices and stock via spreadsheet import. 
+• Product lifecycle states: draft, pending approval, approved, rejected, inactive. 
+• Resubmission workflow with admin feedback on rejected products. 
+• SEO fields, tags and related/cross-sell product configuration. 
+6.6 Vendor Inventory Management 
+• Vendor-level stock quantities per product and variant. 
+• Low-stock thresholds, out-of-stock status and alert notifications. 
+• Stock adjustments with reason, history and traceability. 
+• Automatic stock deduction on order and restoration on cancellation or approved return. 
+• Bulk stock updates and export of current inventory. 
+6.7 Vendor Order Management 
+• Each vendor sees only its own order items, customer delivery details and payment status. 
+• Accept, reject (with reason), prepare, pack and dispatch actions with timestamps. 
+--- PAGE 7 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 7 of 20 
+• Printable invoices, packing slips and shipping labels. 
+• Cancellation, return and refund request handling for the vendor's items. 
+• Order notes, status history and customer communication log. 
+• Filters and search by status, date, customer, product and shipment. 
+6.8 Vendor Shipping Management 
+• Per-vendor shipping methods, zones, rates, free-shipping thresholds and handling times. 
+• Support for vendor-arranged delivery and marketplace-integrated courier providers. 
+• Shipment creation with carrier, tracking number and expected delivery date. 
+• Partial shipments within a single vendor fulfilment record. 
+• Automatic customer notification and tracking links on dispatch and delivery. 
+6.9 Vendor Earnings, Payouts & Reports 
+Vendor-facing earnings, payout and settlement features are specified in Section 10, and vendor reports and 
+performance analytics in Section 12. 
+7. Admin & Marketplace Operations Console 
+7.1 Vendor Management & Approval 
+• Vendor directory with status, category, sales volume, rating and compliance indicators. 
+• Application queue with approve, reject, request-information, suspend and reactivate actions. 
+• Vendor-level configuration: commission rate, shipping model, payout schedule and feature permissions. 
+• Impersonation-free support view that lets staff see a vendor's data for assistance, fully audited. 
+• Bulk communication to vendors and policy acknowledgement tracking. 
+7.2 Verification/KYC Review 
+• Document review workspace with side-by-side checklist and decision notes. 
+• Verification levels (e.g. basic, verified, premium) that can unlock features or payout limits. 
+• Expiry tracking and automated reminders for renewal. 
+• Restricted access and encrypted storage for sensitive documents. 
+7.3 Catalog & Product Moderation 
+• Central categories, subcategories and attribute sets. 
+• Product approval queue with approve, reject, edit and suspend actions. 
+• Prohibited-item rules and keyword flags for moderation support. 
+• Brand management and duplicate-listing controls. 
+7.4 Order & Customer Management 
+• Complete marketplace order view with parent orders and vendor fulfilment records. 
+• Manual intervention tools: reassign status, cancel, refund, resend notifications. 
+• Customer accounts, order history, support notes and blocklist controls. 
+• Invoice and packing-slip templates managed centrally. 
+--- PAGE 8 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 8 of 20 
+7.5 Content & Marketplace Configuration 
+• Homepage banners, featured vendors, featured categories and campaign pages. 
+• Static pages (terms, seller policy, return policy, help centre). 
+• Tax, currency, delivery-zone, payment-method and notification-template settings. 
+• Feature toggles for optional modules such as seller comparison, vendor promotions and vendor responses 
+to reviews. 
+7.6 Users, Roles & Permissions 
+• Role-based access for admin, operations, finance, support and content staff. 
+• Granular permissions enforced at the API layer. 
+• Activity and audit logs for sensitive actions. 
+7.7 Platform Dashboards 
+• Gross merchandise value (GMV), orders, commission revenue, active vendors and active customers. 
+• Pending approvals, open disputes, pending refunds and upcoming settlements. 
+• Top vendors, products and categories; conversion and abandonment indicators. 
+8. Product, Catalog & Inventory Management 
+The marketplace will maintain a structured catalog while preserving vendor ownership and operational 
+responsibility for seller-managed products. 
+8.1 Product & Catalog Management 
+• Central categories and subcategories. 
+• Configurable product attributes and specifications. 
+• Vendor product submission with draft, pending, approved, rejected and inactive states. 
+• Product title, description, SKU, images/media, pricing and stock. 
+• Simple products and multi-variant products. 
+• Vendor-specific pricing and availability. 
+• Admin product approval, editing, suspension and removal. 
+• Search metadata and SEO-friendly product information. 
+• Related, cross-sell and upsell product configuration. 
+8.2 Inventory Management 
+• Vendor-level stock quantities and availability. 
+• Low-stock thresholds and out-of-stock status. 
+• Inventory synchronization across web, mobile, vendor and admin interfaces. 
+• Stock adjustments with history and traceability. 
+• Stock reservation during applicable checkout/order stages. 
+• Backorder and out-of-stock rules according to marketplace policy. 
+--- PAGE 9 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 9 of 20 
+9. Multi-Vendor Cart, Split Orders & Fulfilment 
+A core marketplace capability is the ability to process one customer purchase containing products from multiple 
+vendors while preserving a clear vendor-specific fulfilment workflow. 
+9.1 Multi-Vendor Cart & Checkout 
+• Customers can add products from different vendors into one cart. 
+• Each cart item retains its vendor, price, quantity and product relationship. 
+• Cart items are grouped by vendor with vendor-specific shipping options and costs. 
+• Cart validation checks stock and applicable pricing before checkout. 
+• Guest checkout and authenticated customer checkout. 
+• Saved addresses and delivery information. 
+• Coupon and promotion rules based on marketplace configuration. 
+• Payment gateway integration with supported payment methods. 
+• Automated order confirmation through account and configured notifications. 
+9.2 Split / Multi-Vendor Order Handling 
+• One customer-facing parent order can contain items from multiple vendors. 
+• Vendor-specific fulfilment records (sub-orders) are created for the relevant order items. 
+• Each vendor sees only its own operational order information. 
+• Vendors can accept, prepare, dispatch and update their own fulfilment status. 
+• Different vendors can have independent shipment and delivery progress. 
+• Customers can see both the overall order and vendor-level fulfilment status. 
+• Admin can view and manage the complete marketplace order. 
+• Taxes, discounts, shipping and commission are allocated to each vendor sub-order. 
+• Order status history, timestamps, notifications and operational traceability. 
+• Invoice and packing-slip generation per vendor and per parent order. 
+9.3 Order Lifecycle 
+Status Meaning Updated By 
+Pending Payment Order created, awaiting payment confirmation. System 
+Confirmed Payment received; vendor sub-orders created. System 
+Processing Vendor accepted and is preparing items. Vendor 
+Ready / Packed Items packed and awaiting dispatch. Vendor 
+Shipped Handed to carrier with tracking details. Vendor / Carrier 
+Delivered Customer received the items. Vendor / Carrier / Customer 
+Completed Return window closed; earnings become eligible for 
+settlement. System 
+Cancelled Cancelled before dispatch by customer, vendor or admin. Customer / Vendor / Admin 
+Return / Refund Return requested, approved, received and refunded. Customer / Vendor / Admin 
+ 
+9.4 Shipping & Delivery 
+• Shipping-provider integration hooks and tracking. 
+--- PAGE 10 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 10 of 20 
+• Vendor-specific shipping methods and rates, or marketplace-managed shipping, according to policy. 
+• Support for multiple vendor shipments within one marketplace order. 
+• Delivery-zone rules, estimated delivery dates and free-shipping thresholds. 
+9.5 Returns, Refunds & Cancellations 
+• Returns, refunds and cancellations handled at the order-item / vendor level. 
+• Configurable return windows, reasons and eligibility rules per category or vendor. 
+• Partial and full refunds with automatic reversal of vendor earnings and commission. 
+• Refund tracking back to the original payment method where the provider supports it. 
+10. Commission, Earnings, Payouts & Settlement 
+The marketplace payment model will distinguish customer payment, platform commission, vendor earnings and 
+settlement status. Final split-payment or payout behaviour will depend on the selected payment provider's 
+marketplace capabilities and merchant arrangements. 
+10.1 Commission Management 
+• Global default commission rate set by the platform owner. 
+• Overrides by category, vendor or individual product, with a defined priority order. 
+• Percentage, fixed-amount and tiered commission models. 
+• Optional fees such as listing, payment-processing or promotion fees. 
+• Effective-dated rule changes so past orders keep the rate that applied at the time. 
+• Commission calculated per order item and stored permanently for audit and reporting. 
+10.2 Illustrative Commission Calculation 
+Vendor Item Total (LKR) Commission % Commission (LKR) Vendor Net Earning (LKR) 
+Vendor A 12,000 10% 1,200 10,800 
+Vendor B 8,000 12% 960 7,040 
+Vendor C 2,000 15% 300 1,700 
+Order Total 22,000 – 2,460 19,540 
+ 
+Example for illustration only; actual rates are finalized during discovery. 
+10.3 Vendor Earnings 
+• Per-order and per-item breakdown: gross amount, discounts, taxes, shipping, commission and net earnings. 
+• Balance states: pending (order not completed), available (eligible for payout) and paid. 
+• Automatic adjustment for cancellations, returns, refunds and dispute outcomes. 
+• Downloadable earnings statements. 
+10.4 Vendor Payouts 
+• Payout schedule options: weekly, fortnightly, monthly or on-demand request with minimum threshold. 
+• Payout holding period after delivery to cover return windows. 
+• Payout methods: bank transfer, and provider-based payouts where the payment provider supports them. 
+• Admin payout approval workflow, batch generation and export for bank processing. 
+--- PAGE 11 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 11 of 20 
+• Payout status tracking: scheduled, approved, processing, paid, failed, on hold. 
+• Ability to hold or deduct payouts for open disputes or policy violations. 
+10.5 Vendor Settlement 
+Step Stage Description 
+1 Order completed Delivery confirmed and return window elapsed; earnings become eligible. 
+2 Settlement statement generated Gross sales, commission, fees, refunds and adjustments consolidated for the 
+period. 
+3 Review & approval Finance reviews and approves; vendors can view the statement beforehand. 
+4 Payout executed Net amount paid to the vendor; reference recorded. 
+5 Reconciliation Settlement history, payment references and exports available for accounting. 
+ 
+10.6 Financial Controls 
+• Immutable financial ledger entries for sales, commission, refunds, payouts and adjustments. 
+• Separate finance-role permissions for approving payouts and changing commission rules. 
+• Exportable statements and reports for accounting and tax purposes. 
+11. Seller Dispute Management 
+A structured dispute process protects customers and vendors, reduces operator workload and creates an 
+auditable resolution record. 
+11.1 Dispute Types 
+• Customer vs vendor: item not received, not as described, damaged, wrong item, late delivery. 
+• Vendor vs customer: return not received, return in poor condition, suspected fraud or abuse. 
+• Vendor vs marketplace: commission, payout or policy-related disputes. 
+11.2 Dispute Workflow 
+Step Stage Description 
+1 Opened Customer or vendor raises a dispute against an order item with reason, description 
+and evidence. 
+2 Vendor response The other party is notified and responds within a configurable time limit. 
+3 Negotiation Parties exchange messages and evidence in a tracked thread; resolution may be 
+agreed directly. 
+4 Escalation Unresolved or time-expired disputes escalate automatically to marketplace support. 
+5 Admin decision Support reviews evidence and decides: full refund, partial refund, replacement or 
+reject. 
+6 Closure Financial effects applied to refunds, earnings and payouts; outcome recorded. 
+ 
+11.3 Dispute Features 
+• Evidence upload (photos, documents) and threaded messaging with timestamps. 
+• Automatic payout hold on disputed amounts until resolution. 
+• Configurable SLAs, reminders and auto-escalation rules. 
+--- PAGE 12 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 12 of 20 
+• Dispute dashboards and reports by vendor, reason and outcome. 
+• Dispute-rate metrics feeding into vendor performance scoring. 
+12. Reporting & Vendor Performance Analytics 
+12.1 Reports 
+Report Content 
+Vendor Sales Report Orders, units, revenue, discounts, taxes and shipping by period, product and category. 
+Vendor Earnings & 
+Settlement Gross, commission, fees, refunds, net earnings, payouts and outstanding balance. 
+Vendor Inventory Report Current stock, low-stock and out-of-stock items, stock movement history. 
+Vendor Returns Report Returns, refunds and reasons by product and period. 
+Platform Sales & GMV Marketplace-wide revenue, order volume and trends. 
+Commission Report Commission income by vendor, category and period. 
+Order & Fulfilment Report Order status distribution, fulfilment times and delays. 
+Customer Report New and repeat customers, geography and order value. 
+ 
+• All reports filterable by date range and exportable to CSV/Excel. 
+• Vendors access only their own reports; admin roles access marketplace-wide reports. 
+12.2 Vendor Performance Analytics 
+Performance analytics give the platform owner a fair, data-driven view of each seller, and give vendors clear 
+guidance on how to improve. 
+Metric Definition Used For 
+Order Fulfilment Rate Share of orders accepted and shipped successfully. Vendor score, ranking 
+Dispatch Time Average time from order confirmation to dispatch. Vendor score, alerts 
+Cancellation Rate Orders cancelled by the vendor. Vendor score, warnings 
+Return / Refund Rate Share of items returned or refunded. Quality monitoring 
+Average Rating Average product and store rating from customers. Ranking, badges 
+Dispute Rate Disputes per 100 orders and outcomes. Risk and policy review 
+Response Time Average time to respond to customer queries and 
+disputes. Service quality 
+Sales & Conversion Revenue, views, conversion and repeat-customer 
+trends. Vendor growth insight 
+ 
+• Composite vendor scorecard with configurable weights and thresholds. 
+• Vendor-facing performance dashboard with trends and improvement tips. 
+• Admin leaderboards, underperformer lists and automated warnings or suspension triggers. 
+• Optional badges (e.g. Top Seller, Fast Shipper) displayed on store pages. 
+12.3 Dashboards & Exports 
+• Platform and vendor dashboards with charts and drill-down. 
+--- PAGE 13 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 13 of 20 
+• Scheduled report delivery by email where configured. 
+13. Reviews, Promotions & Notifications 
+13.1 Reviews & Ratings 
+• Customers can submit product ratings and written reviews after eligible purchases. 
+• Verified-purchase indicators can increase review credibility. 
+• Optional vendor/store rating capability. 
+• Review moderation workflow for administrators. 
+• Flag/report functionality for inappropriate or disputed reviews. 
+• Vendor response capability where enabled. 
+• Review sorting/filtering and rating summaries on product pages. 
+• Admin controls to hide, restore or remove reviews according to policy. 
+13.2 Promotions & Campaigns 
+• Marketplace-wide coupons and campaigns. 
+• Vendor-specific promotions subject to approval. 
+• Rule-based discounts, bundles and flash sales. 
+• Abandoned-cart reminders and campaign scheduling. 
+13.3 Notifications 
+• Email, SMS and push notifications for customers, vendors and administrators. 
+• Event triggers for orders, shipments, returns, disputes, approvals, payouts and low stock. 
+• Editable notification templates and per-user preferences. 
+14. Payments & Security 
+14.1 Payments 
+• Integration with the client's selected payment gateway(s) and supported methods. 
+• Collection of the full customer payment into the marketplace, with commission and vendor earnings 
+recorded per item. 
+• Split-payment or direct vendor payout where supported by the provider; otherwise managed settlement as 
+in Section 10. 
+• Refunds, partial refunds and payment reconciliation. 
+14.2 Security & Data Integrity 
+• Encrypted credential storage and secure token-based sessions. 
+• Role-based permissions enforced at the API layer. 
+• Vendor-level authorization and data isolation. 
+• Audit logging for sensitive actions. 
+• Regular automated backups. 
+• PCI-conscious payment handling; card data is not stored directly on the platform. 
+• Controlled access to customer, vendor and financial information. 
+• Encrypted storage and restricted access for KYC documents. 
+--- PAGE 14 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 14 of 20 
+15. Technical Architecture & Non-Functional Requirements 
+15.1 Architecture Layers 
+Layer Purpose 
+Backend API Shared business logic and APIs for web, mobile, vendor and admin surfaces. 
+Database Relational model for users, vendors, products, inventory, orders, payments, commissions and 
+settlements. 
+Web Frontend Fast, SEO-friendly customer marketplace storefront. 
+Mobile App Cross-platform iOS and Android shopping experience. 
+Vendor Portal Seller-facing management of products, orders, inventory, earnings and store settings. 
+Admin Panel Marketplace-wide operational, financial, content and security control. 
+Caching / Search Cart/session performance and scalable product discovery. 
+Media / CDN Optimized product media storage and delivery. 
+ 
+15.2 Non-Functional Requirements 
+Targets below are design objectives and will be confirmed with the client during discovery. 
+Area Approach 
+Performance Caching, optimized queries, image optimization and CDN delivery for fast page loads. 
+Scalability Stateless services and horizontal scaling to support growth in vendors, products and orders. 
+Availability Automated backups, monitoring and deployment practices suited to the selected hosting. 
+Security Controls described in Section 14.2, plus regular dependency and vulnerability checks. 
+Compatibility Current versions of major browsers; supported iOS and Android versions agreed at kickoff. 
+Maintainability Modular code, documented APIs and version-controlled deployment. 
+Localization Configurable currency (default LKR), tax and language settings. 
+ 
+16. Implementation Plan & Timeline 
+The project is structured into seven overlapping phases and is targeted for completion within approximately 15–
+20 weeks from engagement confirmation. The phases below are planned against the 20-week upper bound; with 
+timely sign-offs, content and third-party approvals, phases can overlap further to bring go-live closer to week 15. 
+--- PAGE 15 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 15 of 20 
+The final schedule will be refined during discovery based on integrations, marketplace policies, content readiness 
+and third-party approvals. 
+Phase Focus Area Key Activities Duration 
+Phase 1 Discovery & UX/UI Requirements, marketplace workflows, wireframes, design 
+system, specification sign-off Weeks 1–3 
+Phase 2 Core Platform API foundations, database, authentication, RBAC, 
+marketplace data model Weeks 3–7 
+Phase 3 Customer Web Storefront, catalog, search, cart, checkout and payment 
+integration Weeks 5–10 
+Phase 4 Vendor Portal Vendor onboarding, dashboard, products, inventory, orders, 
+earnings Weeks 6–11 
+Phase 5 Mobile App iOS/Android shopping app, notifications and release 
+preparation Weeks 8–13 
+Phase 6 Admin & Marketplace 
+Ops 
+Vendor/admin management, commissions, settlements, 
+reports, content Weeks 9–15 
+Phase 7 QA, UAT & Launch Integration testing, security checks, UAT, deployment and 
+launch support Weeks 15–20 
+ 
+16.1 Key Milestones 
+• M1 – Specification sign-off: workflows, commission rules and designs approved (Week 3). 
+• M2 – Core platform ready: APIs, data model, authentication and roles functional (Week 7). 
+• M3 – Marketplace beta: web storefront, vendor portal and multi-vendor checkout working end to end 
+(Week 11). 
+• M4 – Feature complete: mobile app, admin, commission, payout, dispute and analytics modules delivered 
+(Week 15). 
+• M5 – UAT sign-off and launch: acceptance testing completed and production go-live (Week 20). 
+16.2 Delivery Principles 
+• Business-critical marketplace workflows will be validated early. 
+• Payment and third-party integrations will be tested before UAT. 
+• Client sign-off will be required at agreed milestones. 
+• Scope changes after sign-off will follow the change-request process. 
+17. Testing, Quality Assurance & Launch 
+• Functional testing: every module against agreed requirements, including vendor-versus-admin permission 
+boundaries. 
+• Marketplace scenario testing: multi-vendor carts, split orders, partial shipments, returns, commission and 
+settlement calculations. 
+• Payment testing: successful, failed, refunded and partially refunded transactions in sandbox and live-
+verification modes. 
+• Security testing: access control, data isolation between vendors, input validation and session handling. 
+• Performance checks: catalog, search and checkout under expected load. 
+• Device and browser testing: web browsers, iOS and Android devices. 
+• User acceptance testing: client-led UAT with defect tracking and sign-off. 
+--- PAGE 16 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 16 of 20 
+• Launch support: production deployment, store-listing submission, data migration/import support and 
+launch monitoring. 
+18. Support & Maintenance 
+Hashnate will support [Client Name] beyond go-live so the marketplace stays stable, secure and able to grow. 
+Support and maintenance are delivered in two stages: a post-launch stabilization period followed by an ongoing 
+support and maintenance plan. 
+18.1 Post-Launch Stabilization 
+• Defect fixing: defects in delivered functionality are corrected at no extra charge during the stabilization 
+period (proposed: 30 days after go-live; confirmed in the final agreement). 
+• Launch monitoring: close monitoring of orders, payments, vendor onboarding and mobile app performance 
+after go-live. 
+• Knowledge transfer: admin and vendor training sessions, user guides and handover of documentation. 
+• Store and provider follow-up: assistance with App Store, Google Play and payment/shipping provider 
+queries arising after launch. 
+18.2 Ongoing Support & Maintenance Scope 
+Area Services 
+Corrective Maintenance Investigation and fixing of defects and production incidents reported by the client, vendors 
+or customers. 
+Preventive Maintenance Dependency, framework and security updates; performance tuning; database and storage 
+housekeeping. 
+Monitoring & Availability Uptime, error and performance monitoring with alerting and incident response. 
+Backups & Recovery Scheduled backups, periodic restore checks and disaster-recovery support. 
+Security Patching, vulnerability checks and review of access and audit logs. 
+Platform Compatibility Updates for new iOS, Android and browser versions, and app-store policy changes. 
+Integration Upkeep Maintenance of payment, shipping, SMS and email integrations when providers change their 
+APIs. 
+User Support Technical help for administrators and vendor-facing issues escalated by the client's support 
+team. 
+Minor Enhancements Small improvements and configuration changes within an agreed monthly allowance of 
+hours. 
+ 
+--- PAGE 17 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 17 of 20 
+18.3 Support Plans (Indicative) 
+ Basic Standard Premium 
+Support Hours Business hours Extended business hours Extended hours plus on-call for 
+critical issues 
+Channels Email / ticket Email, ticket, phone Email, ticket, phone, priority 
+line 
+Critical Issue Response Next business day Within 4 business hours Within 1 hour 
+Monitoring Basic uptime Uptime and performance Proactive 24/7 alerting 
+Updates & Patching Quarterly Monthly Monthly plus emergency 
+patches 
+Enhancement Hours Not included Monthly allowance Larger monthly allowance 
+ 
+Response targets, hours and fees are indicative and will be fixed in the support agreement based on the plan 
+selected by the client. 
+18.4 Issue Priority & Response Process 
+Priority Example Target Handling 
+Critical Checkout, payments or login unavailable; data loss or 
+security incident. 
+Immediate acknowledgement; work until 
+resolved or mitigated. 
+High Major feature degraded for many vendors or 
+customers; payout or settlement errors. 
+Same or next business day acknowledgement; 
+prioritized fix. 
+Medium Non-critical feature problem with a workaround. Scheduled into the next maintenance release. 
+Low Cosmetic issue, minor request or question. Handled in routine maintenance or 
+enhancement hours. 
+ 
+18.5 Exclusions 
+• New features or modules beyond the agreed scope are handled through the change-request process. 
+• Third-party fees such as hosting, payment gateways, SMS and email remain billed separately. 
+• Issues caused by unauthorized changes to code or servers, or by third-party service outages outside 
+Hashnate's control. 
+19. Deliverables, Assumptions & Client Responsibilities 
+19.1 Deliverables 
+• Customer web storefront, iOS and Android mobile app, vendor portal and admin console. 
+• Backend APIs, database and deployment configuration. 
+• UX/UI design files and approved wireframes. 
+• Technical and user documentation, including vendor and admin guides. 
+• Source code and handover on completion, subject to the agreement. 
+• Production deployment and launch support. 
+19.2 Assumptions & Client Responsibilities 
+• Client supplies brand assets, business rules, category structure and policy content. 
+--- PAGE 18 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 18 of 20 
+• Client confirms vendor onboarding, KYC, commission, settlement, return and refund rules during discovery. 
+• Client selects payment and shipping providers and completes merchant arrangements and approvals. 
+• Client provides timely feedback and approvals at agreed milestones. 
+• Developer accounts for Apple App Store and Google Play are held by, or created for, the client. 
+• Data migration is limited to agreed formats and volumes. 
+• Post-launch support and maintenance follow Section 18 and are confirmed in the final agreement. 
+20. Risks & Mitigations 
+Risk Impact Mitigation 
+Payment provider lacks native split 
+payments Medium Use managed settlement and payout workflow (Section 10); 
+confirm provider capabilities early. 
+Commission and policy rules change 
+late High Freeze rules at specification sign-off; effective-dated rules 
+and change-request process. 
+Delays in vendor data or content 
+readiness Medium Bulk import tools and early data-collection plan. 
+App Store / Google Play review 
+delays Medium Early submission preparation and buffer in the final phase. 
+Shipping-provider integration 
+constraints Medium Integration hooks plus vendor-managed shipping as a 
+fallback. 
+Traffic growth beyond initial sizing Medium Scalable architecture, caching, CDN and monitoring. 
+Vendor fraud or policy abuse Medium KYC, payout holds, dispute workflow, scorecards and audit 
+logs. 
+ 
+21. Investment, Terms & Next Steps 
+The indicative investment reflects the scope required for a genuine multi-vendor marketplace, including vendor 
+operations, marketplace administration, commission/settlement functionality and customer commerce surfaces. 
+Component Cost (LKR) 
+Discovery, Marketplace Analysis & UX/UI Design 250,000 
+Backend, Database & Marketplace Core 650,000 
+Customer Web Storefront 450,000 
+Vendor Portal & Seller Management 550,000 
+Mobile App Development 600,000 
+Admin, Commission, Settlement & Reporting 500,000 
+Server Setup, Store Registrations & Deployment 150,000 
+QA, UAT & Launch 350,000 
+TOTAL INDICATIVE INVESTMENT 3,500,000 
+ 
+21.1 Recurring Costs & Terms 
+• VPS/cloud hosting: confirmed after expected traffic and deployment architecture are finalized. 
+• Domain: approximately LKR 3,000–5,000/year. 
+--- PAGE 19 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 19 of 20 
+• SSL: free where Let's Encrypt or equivalent is used. 
+• Backups/media storage: approximately LKR 2,000–5,000/month initially, subject to usage. 
+• Payment gateway, SMS, email and other usage-based services are billed separately. 
+• Client supplies product/vendor data, brand assets, business rules and timely approvals. 
+• Vendor onboarding, commission, settlement and refund rules are finalized during discovery. 
+• Automated split payment/vendor payout is subject to payment-provider capability. 
+• Scope changes may affect cost and timeline and follow the change-request process. 
+21.2 Next Steps 
+1. Review scope. 
+2. Confirm business model. 
+3. Confirm payment and shipping providers. 
+4. Share data and assets. 
+5. Sign off the proposal. 
+6. Project kickoff. 
+  
+--- PAGE 20 ---
+Hashnate  |  Multi-Vendor E-Commerce Marketplace Proposal  |  Confidential Page 20 of 20 
+Appendix A – Role & Permission Matrix 
+Indicative permissions; final role definitions are confirmed during discovery. “Own” means limited to the user's 
+own store or account. 
+Capability Customer Vendor 
+Owner Vendor Staff Support / Ops Admin 
+Browse and purchase ✓ – – – ✓ 
+Manage own store profile – ✓ Limited – ✓ 
+Create/edit own products – ✓ Per role – ✓ 
+Approve products – – – Limited ✓ 
+Manage own inventory – ✓ Per role – ✓ 
+View orders Own Own store Per role All All 
+Process refunds Request Request – ✓ ✓ 
+View earnings and payouts – Own – – All 
+Configure commissions – – – – ✓ 
+Approve payouts – – – – Finance / 
+Admin 
+Approve vendors / KYC – – – Limited ✓ 
+Resolve disputes Raise Respond – ✓ ✓ 
+Manage users and roles – Own staff – – ✓ 
+View platform reports – Own Per role Limited ✓ 
+ 

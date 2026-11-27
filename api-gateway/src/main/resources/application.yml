@@ -1,0 +1,147 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: user-service-route
+          uri: lb://user-service
+          predicates:
+            - Path=/api/v1/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: userServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: vendor-service-route
+          uri: lb://vendor-service
+          predicates:
+            - Path=/api/v1/vendors/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: vendorServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: product-service-route
+          uri: lb://product-catalog-service
+          predicates:
+            - Path=/api/v1/products/**, /api/v1/categories/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: productServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: inventory-service-route
+          uri: lb://inventory-service
+          predicates:
+            - Path=/api/v1/inventory/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: inventoryServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: cart-service-route
+          uri: lb://cart-service
+          predicates:
+            - Path=/api/v1/cart/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: cartServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: order-service-route
+          uri: lb://order-fulfilment-service
+          predicates:
+            - Path=/api/v1/orders/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: orderServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: payment-settlement-route
+          uri: lb://payment-settlement-service
+          predicates:
+            - Path=/api/v1/payments/**, /api/v1/settlements/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: paymentServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: dispute-service-route
+          uri: lb://dispute-service
+          predicates:
+            - Path=/api/v1/disputes/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: disputeServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+        - id: seetu-service-route
+          uri: lb://seetu-service
+          predicates:
+            - Path=/api/v1/seetu/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: seetuServiceCircuitBreaker
+                fallbackUri: forward:/fallback/service-unavailable
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        permitted-number-of-calls-in-half-open-state: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+    instances:
+      orderServiceCircuitBreaker:
+        base-config: default
+      paymentServiceCircuitBreaker:
+        base-config: default
+      userServiceCircuitBreaker:
+        base-config: default
+      vendorServiceCircuitBreaker:
+        base-config: default
+      productServiceCircuitBreaker:
+        base-config: default
+      inventoryServiceCircuitBreaker:
+        base-config: default
+      cartServiceCircuitBreaker:
+        base-config: default
+      disputeServiceCircuitBreaker:
+        base-config: default
+      seetuServiceCircuitBreaker:
+        base-config: default
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway

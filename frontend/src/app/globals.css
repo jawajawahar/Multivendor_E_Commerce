@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    border-color: #e2e8f0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  body {
+    @apply bg-[#F8FAFC] text-slate-900 font-sans antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  button, input, select, textarea, p, span, div, a, h1, h2, h3, h4, h5, h6, table, th, td, dt, dd {
+    font-family: inherit;
+  }
+  .font-mono, [class*="font-mono"] {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-slate-900 font-bold;
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    @apply bg-slate-900 text-white;
+  }
+  :focus-visible {
+    outline: 2px solid #0f172a;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Typography Utility Classes */
+  .t-page {
+    @apply text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900;
+    letter-spacing: -0.03em;
+  }
+  .t-section {
+    @apply text-lg sm:text-xl font-bold tracking-tight text-slate-900;
+    letter-spacing: -0.02em;
+  }
+  .t-lead {
+    @apply text-sm sm:text-base text-slate-600 leading-relaxed font-normal;
+  }
+  .t-meta {
+    @apply text-xs text-slate-500 font-normal leading-normal;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-[14px] font-semibold whitespace-nowrap transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none;
+    letter-spacing: -0.01em;
+  }
+  .btn-sm { @apply h-8 px-3 text-[13px] rounded-lg; }
+  .btn-lg { @apply h-11 px-5 text-[15px] rounded-xl; }
+  .btn-primary { @apply bg-slate-900 text-white hover:bg-black shadow-sm; }
+  .btn-secondary { @apply bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300; }
+  .btn-ghost { @apply text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900; }
+  .btn-danger { @apply bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 hover:border-rose-300; }
+  .btn-dark { @apply bg-slate-900 text-white hover:bg-black shadow-sm; }
+
+  .input {
+    @apply w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-[14px] text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100;
+  }
+
+  .card { @apply bg-white border border-slate-200/80 rounded-2xl shadow-sm; }
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Data Table styling */
+  .data-table {
+    @apply w-full text-left text-[13.5px] border-collapse;
+  }
+  .data-table thead {
+    @apply bg-slate-50/90 border-b border-slate-200;
+  }
+  .data-table th {
+    @apply px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap;
+    letter-spacing: 0.05em;
+  }
+  .data-table td {
+    @apply px-5 py-3.5 border-b border-slate-100 text-slate-700 align-middle;
+  }
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-slate-50/60;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+}

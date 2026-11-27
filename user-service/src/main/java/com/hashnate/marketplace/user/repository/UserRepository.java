@@ -1,0 +1,26 @@
+package com.hashnate.marketplace.user.repository;
+
+import com.hashnate.marketplace.user.entity.User;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    /**
+     * Query Optimization: Uses EntityGraph to fetch roles in a single JOIN query,
+     * avoiding Hibernate N+1 select penalty during authentication.
+     */
+    @EntityGraph(attributePaths = {"roles"})
+    Optional<User> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+
+    @Query("SELECT u.vendorId FROM User u WHERE u.id = :userId")
+    Optional<Long> findVendorIdByUserId(@Param("userId") Long userId);
+}
