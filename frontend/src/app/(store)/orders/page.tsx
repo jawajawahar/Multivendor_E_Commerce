@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Check, CreditCard, Landmark, Package, RotateCw, ShieldCheck, Smartphone, X } from "lucide-react";
+import { AlertCircle, Check, CreditCard, FileText, Landmark, Package, Printer, RotateCw, ShieldCheck, Smartphone, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useStore } from "@/lib/store-context";
 import { DISPUTE_STATUS, SHOPPER_STAGE, SHOPPER_STATUS_LABEL, Stage, stageOf } from "@/lib/labels";
@@ -72,6 +72,7 @@ export default function OrdersPage() {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<ProblemTarget | null>(null);
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [checked, setChecked] = useState(false);
 
   // Re-pay state
@@ -246,6 +247,16 @@ export default function OrdersPage() {
                     <span className="text-[11px] text-slate-400 block font-medium uppercase tracking-wider">Total</span>
                     <span className="text-sm sm:text-base font-extrabold text-slate-900 num block">{lkr(order.total)}</span>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceOrder(order)}
+                    className="btn btn-secondary text-xs h-8 px-3 font-medium flex items-center gap-1.5"
+                    title="View & Print Order Invoice"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Invoice</span>
+                  </button>
 
                   {isPending ? (
                     <button
@@ -663,6 +674,100 @@ export default function OrdersPage() {
       )}
 
       <ReportProblemDialog target={problem} onClose={() => setProblem(null)} onSent={load} />
+
+      {/* Customer Printable Order Invoice Modal */}
+      {invoiceOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="card w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 print:hidden">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Order Invoice · {invoiceOrder.orderNumber}</h3>
+                <p className="text-xs text-slate-500">Itemized receipt for your marketplace purchase</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="btn btn-dark btn-sm flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print / Save PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvoiceOrder(null)}
+                  className="btn btn-secondary btn-sm"
+                  aria-label="Close invoice"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-sm text-slate-800">
+              <div className="flex flex-wrap justify-between gap-4 pb-5 border-b border-slate-200">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Invoice</p>
+                  <p className="text-lg font-bold text-slate-900 mt-0.5">INV-{invoiceOrder.orderNumber}</p>
+                  <p className="text-xs text-slate-500 mt-1">Order Date: {formatDate(invoiceOrder.createdAt)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Billed To</p>
+                  <p className="font-semibold text-slate-900 mt-0.5">{session.fullName}</p>
+                  <p className="text-xs text-slate-500">{session.email}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {invoiceOrder.subOrders.map((sub) => {
+                  const vendorName =
+                    sub.vendorName ??
+                    products.find((p) => p.vendorId === sub.vendorId)?.vendorName ??
+                    `Store #${sub.vendorId}`;
+                  return (
+                    <div key={sub.id} className="border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-800">Sold by {vendorName}</span>
+                        <span className="font-mono text-slate-500">{sub.subOrderNumber}</span>
+                      </div>
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-slate-100 text-slate-500">
+                          <tr>
+                            <th className="py-2 px-4 font-medium">Item</th>
+                            <th className="py-2 px-3 font-medium text-right">Qty</th>
+                            <th className="py-2 px-3 font-medium text-right">Unit Price</th>
+                            <th className="py-2 px-4 font-medium text-right">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 num">
+                          {sub.items.map((item) => (
+                            <tr key={item.id}>
+                              <td className="py-2.5 px-4 font-medium text-slate-900">{item.name}</td>
+                              <td className="py-2.5 px-3 text-right text-slate-600">{item.quantity}</td>
+                              <td className="py-2.5 px-3 text-right text-slate-600">{lkr(item.unitPrice)}</td>
+                              <td className="py-2.5 px-4 text-right font-semibold text-slate-900">{lkr(item.lineTotal)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-4 border-t border-slate-200 flex flex-col items-end gap-1.5 num">
+                <div className="flex items-center justify-between w-full max-w-xs text-base font-extrabold text-slate-900">
+                  <span>Order Total</span>
+                  <span>{lkr(invoiceOrder.total)}</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  This is a computer-generated receipt for your order.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

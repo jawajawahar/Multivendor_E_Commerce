@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Info,
   Lock,
   MessageSquare,
@@ -464,7 +465,7 @@ function ReviewsSection({ productId }: { productId: number }) {
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { products, loading, addToCart, openCart } = useStore();
+  const { products, loading, addToCart, openCart, isWishlisted, toggleWishlist } = useStore();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -553,7 +554,7 @@ export default function ProductPage() {
 
         <div className="lg:py-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <Link href={`/?store=${product.vendorId}`} className="text-[15px] text-brand hover:text-brand-ink font-bold">
+            <Link href={`/store/${product.vendorId}`} className="text-[15px] text-brand hover:text-brand-ink hover:underline font-bold">
               Sold by {product.vendorName}
             </Link>
             {product.isOfficialStore && (
@@ -592,8 +593,18 @@ export default function ProductPage() {
             <p className="text-[15px] text-ink-2 leading-relaxed whitespace-pre-line">{product.description || "No description provided for this item."}</p>
           </div>
 
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-3 flex-wrap">
             <QuantityStepper value={qty} onChange={(n) => setQty(Math.max(1, n))} />
+            <button
+              type="button"
+              onClick={() => toggleWishlist(product.id)}
+              className={`btn btn-secondary btn-sm flex items-center gap-1.5 ${
+                isWishlisted(product.id) ? "border-rose-200 bg-rose-50 text-rose-700" : ""
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${isWishlisted(product.id) ? "fill-rose-600 text-rose-600" : ""}`} />
+              {isWishlisted(product.id) ? "Saved" : "Save"}
+            </button>
             {product.stock !== undefined && product.stock <= 10 && <span className="text-[14px] font-bold text-warning">Only {product.stock} left</span>}
           </div>
 

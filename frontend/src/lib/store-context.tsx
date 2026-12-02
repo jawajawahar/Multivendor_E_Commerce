@@ -23,6 +23,11 @@ interface StoreState {
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
   clearCart: () => void;
+  wishlistIds: number[];
+  wishlistCount: number;
+  isWishlisted: (productId: number) => boolean;
+  toggleWishlist: (productId: number) => void;
+  clearWishlist: () => void;
   session: Session | null;
   signOut: () => void;
 }
@@ -36,6 +41,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<number[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
 
@@ -75,7 +81,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const stored = localStorage.getItem("cart");
       if (stored) setCart(JSON.parse(stored));
     } catch {}
+    try {
+      const storedWish = localStorage.getItem("wishlist");
+      if (storedWish) {
+        const parsed = JSON.parse(storedWish);
+        if (Array.isArray(parsed)) setWishlistIds(parsed.filter((n) => typeof n === "number"));
+      }
+    } catch {}
   }, [load]);
+
+  const persistWishlist = useCallback((next: number[]) => {
+    setWishlistIds(next);
+    try {
+      localStorage.setItem("wishlist", JSON.stringify(next));
+    } catch {}
+  }, []);
+
+  const toggleWishlist = useCallback(
+    (productId: number) => {
+      persistWishlist(
+        wishlistIds.includes(productId)
+          ? wishlistIds.filter((id) => id !== productId)
+          : [...wishlistIds, productId]
+      );
+    },
+    [wishlistIds, persistWishlist]
+  );
+
+  const isWishlisted = useCallback(
+    (productId: number) => wishlistIds.includes(productId),
+    [wishlistIds]
+  );
 
   const persist = useCallback((next: CartItem[]) => {
     setCart(next);
@@ -127,13 +163,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         persist(quantity <= 0 ? cart.filter((i) => i.productId !== productId) : cart.map((i) => (i.productId === productId ? { ...i, quantity } : i))),
       removeItem: (productId) => persist(cart.filter((i) => i.productId !== productId)),
       clearCart: () => persist([]),
+      wishlistIds,
+      wishlistCount: wishlistIds.length,
+      isWishlisted,
+      toggleWishlist,
+      clearWishlist: () => persistWishlist([]),
       session,
       signOut: () => {
         clearSession();
         setSession(null);
       },
     }),
-    [products, categories, stores, loading, loadError, load, cart, isCartOpen, addToCart, persist, session]
+    [products, categories, stores, loading, loadError, load, cart, isCartOpen, addToCart, persist, wishlistIds, isWishlisted, toggleWishlist, persistWishlist, session]
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

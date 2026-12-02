@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Plus, Star } from "lucide-react";
+import { Check, Heart, Plus, Star } from "lucide-react";
 import { Product } from "@/lib/types";
 import { discountPercent, lkr } from "@/lib/format";
 import { useStore } from "@/lib/store-context";
@@ -56,6 +56,30 @@ function AddButton({ added, onAdd, name }: { added: boolean; onAdd: () => void; 
       className={`btn btn-icon shrink-0 ${added ? "bg-positive text-white" : "btn-dark"}`}
     >
       {added ? <Check className="w-4 h-4" strokeWidth={2.5} /> : <Plus className="w-4 h-4" strokeWidth={2.5} />}
+    </button>
+  );
+}
+
+function WishlistButton({ productId, name, className = "" }: { productId: number; name: string; className?: string }) {
+  const { isWishlisted, toggleWishlist } = useStore();
+  const saved = isWishlisted(productId);
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleWishlist(productId);
+      }}
+      aria-label={saved ? `Remove ${name} from saved items` : `Save ${name} to wishlist`}
+      aria-pressed={saved}
+      className={`w-8 h-8 rounded-full flex items-center justify-center border transition-colors ${
+        saved
+          ? "bg-rose-50 border-rose-200 text-rose-600"
+          : "bg-white/95 border-line text-ink-3 hover:text-rose-600 hover:border-line-strong"
+      } ${className}`}
+    >
+      <Heart className={`w-4 h-4 ${saved ? "fill-rose-600" : ""}`} strokeWidth={1.8} />
     </button>
   );
 }
@@ -130,17 +154,22 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="group card overflow-hidden flex flex-col transition-shadow hover:shadow-lift relative">
-      <Link href={href} className="relative block aspect-[4/3] bg-tile overflow-hidden" tabIndex={-1} aria-hidden="true">
-        {off > 0 && (
-          <span className="absolute top-2.5 left-2.5 z-10 bg-emerald-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded shadow-sm tracking-wide uppercase">
-            {off}% OFF
-          </span>
-        )}
-        <Image product={product} className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]" />
-      </Link>
+      <div className="relative aspect-[4/3] bg-tile overflow-hidden">
+        <Link href={href} className="block w-full h-full" tabIndex={-1} aria-hidden="true">
+          {off > 0 && (
+            <span className="absolute top-2.5 left-2.5 z-10 bg-emerald-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded shadow-sm tracking-wide uppercase">
+              {off}% OFF
+            </span>
+          )}
+          <Image product={product} className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]" />
+        </Link>
+        <WishlistButton productId={product.id} name={product.name} className="absolute top-2.5 right-2.5 z-10" />
+      </div>
       <div className="p-4 flex-1 flex flex-col">
         <div className="flex items-center gap-1.5 min-w-0">
-          <p className="text-[13px] font-semibold text-brand truncate">{product.vendorName}</p>
+          <Link href={`/store/${product.vendorId}`} className="text-[13px] font-semibold text-brand hover:underline truncate">
+            {product.vendorName}
+          </Link>
           {product.isOfficialStore && (
             <span className="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
               Official
@@ -170,14 +199,17 @@ export function FeatureCard({ product, note }: { product: Product; note: string 
 
   return (
     <article className="group card overflow-hidden flex flex-col h-full relative">
-      <Link href={href} className="relative block flex-1 min-h-[280px] bg-tile overflow-hidden" tabIndex={-1} aria-hidden="true">
-        {off > 0 && (
-          <span className="absolute top-3.5 left-3.5 z-10 bg-emerald-600 text-white text-[12px] font-extrabold px-2.5 py-1 rounded shadow-sm tracking-wide uppercase">
-            {off}% OFF
-          </span>
-        )}
-        <Image product={product} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
-      </Link>
+      <div className="relative flex-1 min-h-[280px] bg-tile overflow-hidden">
+        <Link href={href} className="block w-full h-full" tabIndex={-1} aria-hidden="true">
+          {off > 0 && (
+            <span className="absolute top-3.5 left-3.5 z-10 bg-emerald-600 text-white text-[12px] font-extrabold px-2.5 py-1 rounded shadow-sm tracking-wide uppercase">
+              {off}% OFF
+            </span>
+          )}
+          <Image product={product} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
+        </Link>
+        <WishlistButton productId={product.id} name={product.name} className="absolute top-3.5 right-3.5 z-10" />
+      </div>
       <div className="p-5 sm:p-6 border-t border-line">
         <p className="eyebrow text-brand">{note}</p>
         <h3 className="mt-2 font-display text-[24px] sm:text-[28px] font-extrabold leading-[1.08] tracking-[-0.03em]">
@@ -211,7 +243,9 @@ export function ProductRow({ product }: { product: Product }) {
       </Link>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className="text-[13px] font-semibold text-brand">{product.vendorName}</p>
+          <Link href={`/store/${product.vendorId}`} className="text-[13px] font-semibold text-brand hover:underline">
+            {product.vendorName}
+          </Link>
           {product.isOfficialStore && (
             <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
               Official

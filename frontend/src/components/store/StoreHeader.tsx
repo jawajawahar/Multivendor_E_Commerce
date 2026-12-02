@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, Search, ShoppingBag, User } from "lucide-react";
+import { ChevronDown, Heart, Search, ShoppingBag, User } from "lucide-react";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store-context";
 import { Logo } from "@/components/ui/Logo";
@@ -153,6 +153,9 @@ function AccountMenu() {
           <Link href="/orders" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-ink-2 hover:bg-paper">
             Your orders
           </Link>
+          <Link href="/wishlist" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-ink-2 hover:bg-paper">
+            Saved items
+          </Link>
           <Link href="/seetu/mine" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-ink-2 hover:bg-paper">
             Your seetu
           </Link>
@@ -182,7 +185,7 @@ function AccountMenu() {
 }
 
 export function StoreHeader() {
-  const { cartCount, openCart, session } = useStore();
+  const { cartCount, wishlistCount, openCart, session } = useStore();
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
   const [isSeetuMember, setIsSeetuMember] = useState(false);
 
@@ -251,6 +254,15 @@ export function StoreHeader() {
               readerKey={`user:${session.userId}`}
             />
           )}
+          <Link href="/wishlist" className="btn btn-ghost relative" aria-label={`Saved items, ${wishlistCount} items`}>
+            <Heart className="w-[18px] h-[18px]" />
+            <span className="hidden lg:inline">Saved</span>
+            {wishlistCount > 0 && (
+              <span className="num min-w-[20px] h-5 px-1.5 rounded-full bg-ink text-white text-[11px] font-semibold flex items-center justify-center">
+                {wishlistCount}
+              </span>
+            )}
+          </Link>
           <button onClick={openCart} className="btn btn-ghost relative" aria-label={`Bag, ${cartCount} items`}>
             <ShoppingBag className="w-[18px] h-[18px]" />
             <span className="hidden sm:inline">Bag</span>
