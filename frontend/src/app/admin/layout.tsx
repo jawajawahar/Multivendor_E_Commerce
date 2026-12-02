@@ -17,6 +17,7 @@ import {
   Store, 
   Tag, 
   Truck, 
+  UserCheck,
   Users 
 } from "lucide-react";
 import { ConsoleShell } from "@/components/console/ConsoleShell";
@@ -40,22 +41,29 @@ function Shell({ children }: { children: React.ReactNode }) {
       dark
       nav={[
         { href: "/admin", label: "Overview", icon: LayoutDashboard },
-        { href: "/admin/vendors", label: "Sellers", icon: Store, count: pendingStoresCount },
-        { href: "/admin/products", label: "Products", icon: Tag, count: pendingProductsCount },
-        { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
-        { href: "/admin/customers", label: "Customers", icon: Users },
-        { href: "/admin/seetu", label: "Seetu", icon: Gift },
-        { href: "/admin/finance", label: "Finance & Accounting", icon: Coins },
-        { href: "/admin/settlements", label: "Seller Payouts", icon: Landmark, count: pendingPayoutsCount },
-        { href: "/admin/commissions", label: "Commissions", icon: Percent },
-        { href: "/admin/shipping", label: "Shipping & Logistics", icon: Truck },
-        { href: "/admin/promotions", label: "Promotions & Marketing", icon: Megaphone },
-        { href: "/admin/disputes", label: "Disputes & Reviews", icon: Gavel, count: openDisputesCount },
-        { href: "/admin/cms", label: "CMS & Banners", icon: FileText },
-        { href: "/admin/notifications", label: "Notifications & Alerts", icon: Bell },
-        { href: "/admin/analytics", label: "Reports & Analytics", icon: BarChart3 },
-        { href: "/admin/staff", label: "Staff & RBAC", icon: ShieldCheck },
-        { href: "/admin/settings", label: "System Settings", icon: SlidersHorizontal },
+
+        { href: "/admin/vendors", label: "Sellers", icon: Store, count: pendingStoresCount, group: "Vendors & Catalog" },
+        { href: "/admin/products", label: "Products", icon: Tag, count: pendingProductsCount, group: "Vendors & Catalog" },
+        { href: "/admin/orders", label: "Orders", icon: ShoppingBag, group: "Vendors & Catalog" },
+
+        { href: "/admin/users", label: "System Users", icon: Users, group: "User Management" },
+        { href: "/admin/seetu-users", label: "Seetu Users", icon: UserCheck, group: "User Management" },
+        { href: "/admin/staff", label: "Staff & RBAC", icon: ShieldCheck, group: "User Management" },
+
+        { href: "/admin/seetu", label: "Seetu Schemes", icon: Gift, group: "Seetu Schemes" },
+
+        { href: "/admin/finance", label: "Finance & Accounting", icon: Coins, group: "Finance & Logistics" },
+        { href: "/admin/settlements", label: "Seller Payouts", icon: Landmark, count: pendingPayoutsCount, group: "Finance & Logistics" },
+        { href: "/admin/commissions", label: "Commissions", icon: Percent, group: "Finance & Logistics" },
+        { href: "/admin/shipping", label: "Shipping & Logistics", icon: Truck, group: "Finance & Logistics" },
+
+        { href: "/admin/promotions", label: "Promotions & Marketing", icon: Megaphone, group: "Growth & Support" },
+        { href: "/admin/disputes", label: "Disputes & Reviews", icon: Gavel, count: openDisputesCount, group: "Growth & Support" },
+        { href: "/admin/cms", label: "CMS & Banners", icon: FileText, group: "Growth & Support" },
+        { href: "/admin/notifications", label: "Notifications & Alerts", icon: Bell, group: "Growth & Support" },
+
+        { href: "/admin/analytics", label: "Reports & Analytics", icon: BarChart3, group: "System & Settings" },
+        { href: "/admin/settings", label: "System Settings", icon: SlidersHorizontal, group: "System & Settings" },
       ]}
     >
       {children}

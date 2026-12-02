@@ -6,12 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { ExternalLink, LogOut, Menu, RotateCw, X, type LucideIcon } from "lucide-react";
 import { clearSession, Role, useRequireRole } from "@/lib/session";
 import { Logo } from "@/components/ui/Logo";
+import { NotificationBell } from "@/components/ui/NotificationBell";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
   count?: number;
+  group?: string;
 }
 
 interface ConsoleShellProps {
@@ -39,40 +41,53 @@ export function ConsoleShell({ role, product, nav, dark, children }: ConsoleShel
       <div className={`h-16 px-4 sm:px-5 flex items-center border-b ${dark ? "border-white/10 bg-[#0A235E]" : "border-line"}`}>
         <Logo href={homeHref} product={product} inverted={dark} size="md" />
       </div>
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin" aria-label={product}>
-        {nav.map((item) => {
+      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto scrollbar-thin" aria-label={product}>
+        {nav.map((item, idx) => {
           const active = isActive(item.href);
+          const prevGroup = idx > 0 ? nav[idx - 1].group : undefined;
+          const showGroupHeader = Boolean(item.group && item.group !== prevGroup);
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMenuOpen(false)}
-              aria-current={active ? "page" : undefined}
-              className={`relative flex items-center gap-3 h-10 px-3 rounded-lg text-[14.5px] transition-all ${
-                dark
-                  ? active
-                    ? "bg-[#071A4A] text-white font-semibold shadow-xs"
-                    : "text-blue-100/75 font-medium hover:text-white hover:bg-white/10"
-                  : active
-                  ? "bg-brand-tint text-brand-ink font-semibold"
-                  : "text-ink-2 font-medium hover:bg-paper hover:text-ink"
-              }`}
-            >
-              {dark && active && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#38BDF8]" />
-              )}
-              <item.icon className={`w-[18px] h-[18px] shrink-0 ${dark && active ? "text-[#38BDF8]" : ""}`} strokeWidth={2} />
-              <span className="flex-1 truncate">{item.label}</span>
-              {item.count !== undefined && item.count > 0 && (
-                <span
-                  className={`num min-w-[22px] h-[22px] px-1.5 rounded-full text-[11.5px] font-bold flex items-center justify-center ${
-                    dark ? "bg-[#06B6D4] text-white" : "bg-warning-tint text-warning"
-                  }`}
+            <div key={item.href}>
+              {showGroupHeader && (
+                <div
+                  className={`px-3 pt-5 pb-2 text-[11px] font-bold uppercase tracking-wider select-none ${
+                    idx === 0 ? "pt-1" : "mt-1 border-t border-white/10"
+                  } ${dark ? "text-blue-200/55" : "text-ink-4 border-line"}`}
                 >
-                  {item.count}
-                </span>
+                  {item.group}
+                </div>
               )}
-            </Link>
+              <Link
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex items-center gap-3 h-10 px-3 rounded-lg text-[14.5px] transition-all ${
+                  dark
+                    ? active
+                      ? "bg-[#071A4A] text-white font-semibold shadow-xs"
+                      : "text-blue-100/80 font-medium hover:text-white hover:bg-white/10"
+                    : active
+                    ? "bg-brand-tint text-brand-ink font-semibold"
+                    : "text-ink-2 font-medium hover:bg-paper hover:text-ink"
+                }`}
+              >
+                {dark && active && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#38BDF8]" />
+                )}
+                <item.icon className={`w-[18px] h-[18px] shrink-0 ${dark && active ? "text-[#38BDF8]" : ""}`} strokeWidth={2} />
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.count !== undefined && item.count > 0 && (
+                  <span
+                    className={`num min-w-[22px] h-[22px] px-1.5 rounded-full text-[11.5px] font-bold flex items-center justify-center ${
+                      dark ? "bg-[#06B6D4] text-white" : "bg-warning-tint text-warning"
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                )}
+              </Link>
+            </div>
           );
         })}
       </nav>
@@ -137,7 +152,7 @@ export function ConsoleShell({ role, product, nav, dark, children }: ConsoleShel
       )}
 
       <main className={`lg:pl-64 min-h-screen relative overflow-hidden ${dark ? "bg-[#F4F7FC]" : "bg-gradient-to-br from-[#EBF3FC] via-[#F2F6FD] to-[#E5EFFB]"}`}>
-        {dark && (
+        {dark ? (
           <header className="hidden lg:flex h-14 bg-white border-b border-[#E4ECF7] px-8 items-center justify-between sticky top-0 z-20">
             <div className="flex items-center gap-2.5 text-xs">
               <span className="font-bold uppercase tracking-wider text-[#64748B]">Admin Console</span>
@@ -152,23 +167,23 @@ export function ConsoleShell({ role, product, nav, dark, children }: ConsoleShel
                 <span>View Live Store</span>
                 <ExternalLink className="w-3.5 h-3.5 text-[#1B6CF2]" />
               </Link>
-              <div className="h-5 w-px bg-[#E4ECF7]" />
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-full bg-[#1B6CF2] text-white text-xs font-bold flex items-center justify-center">
-                  {session.fullName.charAt(0).toUpperCase()}
-                </span>
-                <span className="text-xs font-semibold text-[#0D2459]">{session.fullName}</span>
-              </div>
-              <button
-                onClick={() => {
-                  clearSession();
-                  router.push("/login");
-                }}
-                title="Sign out"
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0D2459] hover:bg-[#F4F7FC] transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+              <NotificationBell mode="ADMIN" readerKey="admin" senderName={session.fullName} />
+            </div>
+          </header>
+        ) : (
+          <header className="hidden lg:flex h-14 bg-white/90 backdrop-blur-xs border-b border-line px-8 items-center justify-between sticky top-0 z-20">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-bold uppercase tracking-wider text-ink-3">Seller Central</span>
+              <span className="text-line-strong">/</span>
+              <span className="font-semibold text-ink">{currentNav?.label ?? "Dashboard"}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <NotificationBell
+                mode="SELLER"
+                vendorId={session.vendorId}
+                readerKey={`vendor:${session.vendorId || session.userId}`}
+                senderName={session.fullName}
+              />
             </div>
           </header>
         )}

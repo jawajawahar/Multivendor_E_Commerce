@@ -297,6 +297,7 @@ export const api = {
   // Customers & User Management
   customers: async () => request<any>("GET", "/api/v1/users/customers"),
   staff: async () => request<any>("GET", "/api/v1/users/staff"),
+  allUsers: async () => request<any>("GET", "/api/v1/users/all"),
   customerOrderMetrics: async () => request<any>("GET", "/api/v1/orders/metrics/customers"),
   setUserStatus: async (id: number, active: boolean) =>
     request<any>("PATCH", `/api/v1/users/${id}/status?active=${active}`),

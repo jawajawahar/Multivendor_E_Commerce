@@ -42,6 +42,14 @@ export default function CheckoutPage() {
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Order | null>(null);
   const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [buyerStats, setBuyerStats] = useState<{ orderCount: number; lifetimeSpend: number }>({
+    orderCount: 0,
+    lifetimeSpend: 0,
+  });
 
   useEffect(() => {
     fetch("/api/settings", { cache: "no-store" })
@@ -77,8 +85,48 @@ export default function CheckoutPage() {
     if (session) {
       setFullName((v) => v || session.fullName || "");
       setCardName((v) => v || session.fullName || "");
+      api
+        .customerOrders(session.userId)
+        .then((list: Order[]) => {
+          const valid = (Array.isArray(list) ? list : []).filter((o) => o.status !== "CANCELLED");
+          setBuyerStats({
+            orderCount: valid.length,
+            lifetimeSpend: valid.reduce((s, o) => s + (o.total || 0), 0),
+          });
+        })
+        .catch(() => {});
     }
   }, [session]);
+
+  const applyPromoCode = async () => {
+    if (!promoCode.trim()) return;
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const res = await fetch("/api/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "VALIDATE_COUPON",
+          code: promoCode.trim(),
+          orderTotal: total,
+          userId: session?.userId,
+          orderCount: buyerStats.orderCount,
+          lifetimeSpend: buyerStats.lifetimeSpend,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.data) {
+        throw new Error(json?.error || "Invalid promo code");
+      }
+      setAppliedPromo({ code: json.data.code, discountAmount: json.data.discountAmount });
+    } catch (e) {
+      setAppliedPromo(null);
+      setPromoError(e instanceof Error ? e.message : "Could not apply promo code");
+    } finally {
+      setPromoBusy(false);
+    }
+  };
 
   const fillDemoAddress = () => {
     setFullName(session?.fullName || "Mohamed Jawahar");
@@ -92,7 +140,8 @@ export default function CheckoutPage() {
   const groups = groupByVendor(cart);
   const subtotal = cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const shipping = shippingFor(subtotal);
-  const total = subtotal + shipping;
+  const promoDiscount = appliedPromo ? Math.min(subtotal + shipping, appliedPromo.discountAmount) : 0;
+  const total = Math.max(0, subtotal + shipping - promoDiscount);
   const fullAddress = [address, city, pincode].filter(Boolean).join(", ");
 
   const estimatedCommission = cart.reduce((sum, item) => {
@@ -145,6 +194,14 @@ export default function CheckoutPage() {
             api.setSubOrderStatus(sub.id, "CONFIRMED").catch(() => {})
           )
         );
+      }
+
+      if (appliedPromo) {
+        fetch("/api/promotions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "REDEEM_COUPON", code: appliedPromo.code }),
+        }).catch(() => {});
       }
 
       clearCart();
@@ -757,6 +814,42 @@ export default function CheckoutPage() {
                   </ul>
                 </section>
               ))}
+
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+                <p className="text-xs font-bold text-slate-700">Have a Promo / Loyalty Code?</p>
+                <div className="flex gap-2">
+                  <input
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                    placeholder="Enter promo code (e.g. VIP500)"
+                    className="input !h-9 text-xs font-mono uppercase flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={applyPromoCode}
+                    disabled={promoBusy || !promoCode.trim()}
+                    className="btn btn-secondary btn-sm text-xs px-4"
+                  >
+                    {promoBusy ? "Checking…" : "Apply"}
+                  </button>
+                </div>
+                {promoError && <p className="text-xs font-medium text-red-600">{promoError}</p>}
+                {appliedPromo && (
+                  <div className="flex items-center justify-between text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">
+                    <span>Code {appliedPromo.code} applied (-{lkr(promoDiscount)})</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedPromo(null);
+                        setPromoCode("");
+                      }}
+                      className="text-slate-500 hover:text-slate-900 underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {paymentPhase && (
                 <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-center gap-2.5">

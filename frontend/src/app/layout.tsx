@@ -4,6 +4,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Multi-Vendor Marketplace — Electronics from independent stores",
   description: "Cameras, audio, phones and gear from independent electronics stores. One bag, one checkout.",
+  icons: {
+    icon: "/favicon-icon.png?v=2",
+    shortcut: "/favicon-icon.png?v=2",
+    apple: "/favicon-icon.png?v=2",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

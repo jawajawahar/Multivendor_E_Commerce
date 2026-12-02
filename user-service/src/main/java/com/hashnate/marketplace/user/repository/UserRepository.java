@@ -31,4 +31,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @EntityGraph(attributePaths = {"roles"})
     @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r IN (com.hashnate.marketplace.common.enums.UserRole.ROLE_ADMIN, com.hashnate.marketplace.common.enums.UserRole.ROLE_FINANCE, com.hashnate.marketplace.common.enums.UserRole.ROLE_SUPPORT_OPS) ORDER BY u.createdAt DESC")
     java.util.List<User> findAllStaff();
+
+    @EntityGraph(attributePaths = {"roles"})
+    @Query("SELECT DISTINCT u FROM User u ORDER BY u.createdAt DESC")
+    java.util.List<User> findAllWithRoles();
 }

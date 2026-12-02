@@ -81,7 +81,17 @@ export function StoreFooter() {
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-ink-3">
           <span>© {new Date().getFullYear()} {settings.marketplaceName}</span>
           <span>{taxText}</span>
-          <span className="sm:ml-auto">Terms · Privacy · Returns policy</span>
+          <span className="sm:ml-auto flex flex-wrap items-center gap-3">
+            <Link href="/info/about" className="hover:text-ink">About</Link>
+            <span>·</span>
+            <Link href="/info/terms" className="hover:text-ink">Terms</Link>
+            <span>·</span>
+            <Link href="/info/privacy" className="hover:text-ink">Privacy</Link>
+            <span>·</span>
+            <Link href="/info/return-policy" className="hover:text-ink">Returns policy</Link>
+            <span>·</span>
+            <Link href="/info/faq" className="hover:text-ink">FAQ</Link>
+          </span>
         </div>
       </div>
     </footer>

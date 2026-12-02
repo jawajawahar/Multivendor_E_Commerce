@@ -127,6 +127,14 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.List<UserDto> getAllUsers() {
+        return userRepository.findAllWithRoles().stream()
+                .map(this::mapToDto)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public UserDto updateStatus(Long userId, boolean active) {
         User user = userRepository.findById(userId)

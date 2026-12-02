@@ -15,6 +15,7 @@ public interface UserService {
     void assignVendorId(Long userId, Long vendorId);
     java.util.List<UserDto> getAllCustomers();
     java.util.List<UserDto> getAllStaff();
+    java.util.List<UserDto> getAllUsers();
     UserDto updateStatus(Long userId, boolean active);
     UserDto updateRole(Long userId, UserRole role);
 }

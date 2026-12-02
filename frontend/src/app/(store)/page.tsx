@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, LayoutGrid, List, RotateCw, SlidersHorizontal, X } from "lucide-react";
 import { useStore } from "@/lib/store-context";
 import { FeatureCard, ProductCard, ProductRow } from "@/components/store/ProductCard";
 import { HeroDealsBanner } from "@/components/store/HeroDealsBanner";
+import type { CmsBanner } from "@/lib/cms";
 
 const PRICE_BANDS = [
   { id: "u2k", label: "Under Rs. 2,000", min: 0, max: 2000 },
@@ -39,6 +40,24 @@ const initials = (name: string) =>
 function Catalog() {
   const router = useRouter();
   const { products, categories, stores, loading, loadError, reload } = useStore();
+  const [cmsBanners, setCmsBanners] = useState<CmsBanner[]>([]);
+  const [bannerIdx, setBannerIdx] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/cms", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        const list: CmsBanner[] = Array.isArray(j?.data?.banners) ? j.data.banners : [];
+        setCmsBanners(list.filter((b) => b.active));
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (cmsBanners.length <= 1) return;
+    const t = setInterval(() => setBannerIdx((i) => (i + 1) % cmsBanners.length), 5000);
+    return () => clearInterval(t);
+  }, [cmsBanners.length]);
   const params = useSearchParams();
   const q = params.get("q")?.trim() ?? "";
   const categoryId = params.get("category");
@@ -105,6 +124,63 @@ function Catalog() {
           <section className="pt-6 pb-2" aria-label="Top Seller Offers & Deals">
             <HeroDealsBanner products={products} />
           </section>
+
+          {cmsBanners.length > 0 && (
+            <section className="py-4" aria-label="Featured Storefront Banners">
+              <div className="relative w-full h-[210px] sm:h-[290px] lg:h-[360px] rounded-2xl overflow-hidden border border-line bg-white shadow-xs">
+                {cmsBanners.map((b, idx) => {
+                  const hasOverlayText = Boolean(b.title?.trim() || b.subtitle?.trim() || b.tag?.trim());
+                  return (
+                    <Link
+                      key={b.id}
+                      href={b.targetUrl || "/"}
+                      className={`group absolute inset-0 block transition-opacity duration-500 ${
+                        idx === bannerIdx ? "opacity-100 z-10" : "opacity-0 pointer-events-none z-0"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={b.imageUrl}
+                        alt={b.title || "Storefront banner"}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      {hasOverlayText && (
+                        <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/20 to-transparent p-6 sm:p-8 flex flex-col justify-end text-white">
+                          {b.tag?.trim() && (
+                            <span className="self-start text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-brand text-white mb-2">
+                              {b.tag}
+                            </span>
+                          )}
+                          {b.title?.trim() && (
+                            <h3 className="text-lg sm:text-2xl font-bold leading-snug">{b.title}</h3>
+                          )}
+                          {b.subtitle?.trim() && (
+                            <p className="text-xs sm:text-sm text-white/90 line-clamp-1 mt-1">{b.subtitle}</p>
+                          )}
+                        </div>
+                      )}
+                    </Link>
+                  );
+                })}
+                {cmsBanners.length > 1 && (
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ink/45 backdrop-blur-xs">
+                    {cmsBanners.map((b, idx) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        aria-label={`Banner ${idx + 1}`}
+                        onClick={() => setBannerIdx(idx)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          idx === bannerIdx ? "w-5 bg-white" : "w-1.5 bg-white/55"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {newest.length >= 5 && (
             <section className="py-12" aria-labelledby="new-h">

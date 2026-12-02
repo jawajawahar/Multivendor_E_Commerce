@@ -83,6 +83,11 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(staff));
     }
 
+    @GetMapping("/all")
+    public ResponseEntity<ApiResponse<java.util.List<UserDto>>> getAllUsers() {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getAllUsers()));
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<UserDto>> updateUserStatus(
             @PathVariable("id") Long id,

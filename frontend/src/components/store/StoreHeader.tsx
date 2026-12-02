@@ -7,7 +7,9 @@ import { ChevronDown, Search, ShoppingBag, User } from "lucide-react";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store-context";
 import { Logo } from "@/components/ui/Logo";
+import { NotificationBell } from "@/components/ui/NotificationBell";
 import type { PlatformSettings } from "@/lib/platform-settings";
+import { seetuApi } from "@/lib/seetu-api";
 
 function SearchBox({ className = "" }: { className?: string }) {
   const router = useRouter();
@@ -180,8 +182,9 @@ function AccountMenu() {
 }
 
 export function StoreHeader() {
-  const { cartCount, openCart } = useStore();
+  const { cartCount, openCart, session } = useStore();
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
+  const [isSeetuMember, setIsSeetuMember] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings", { cache: "no-store" })
@@ -191,6 +194,28 @@ export function StoreHeader() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!session) {
+      setIsSeetuMember(false);
+      return;
+    }
+    seetuApi
+      .getMyMemberships()
+      .then((m) => setIsSeetuMember(Array.isArray(m) && m.length > 0))
+      .catch(() => setIsSeetuMember(false));
+
+    const pingEngagement = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      fetch("/api/engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: session.userId, seconds: 30 }),
+      }).catch(() => {});
+    };
+    const timer = setInterval(pingEngagement, 30000);
+    return () => clearInterval(timer);
+  }, [session]);
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-line">
@@ -218,6 +243,14 @@ export function StoreHeader() {
             Orders
           </Link>
           <AccountMenu />
+          {session && (
+            <NotificationBell
+              mode="BUYER"
+              userId={session.userId}
+              isSeetu={isSeetuMember}
+              readerKey={`user:${session.userId}`}
+            />
+          )}
           <button onClick={openCart} className="btn btn-ghost relative" aria-label={`Bag, ${cartCount} items`}>
             <ShoppingBag className="w-[18px] h-[18px]" />
             <span className="hidden sm:inline">Bag</span>
