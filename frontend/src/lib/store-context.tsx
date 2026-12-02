@@ -48,7 +48,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const catById = new Map(cats.map((c) => [c.id, c]));
       const visible = prods
         .filter((p) => storeById.has(p.vendorId))
-        .map((p) => ({ ...p, vendorName: storeById.get(p.vendorId)!.storeName, categoryName: catById.get(p.categoryId)?.name ?? p.categoryName }));
+        .map((p) => {
+          const store = storeById.get(p.vendorId)!;
+          return {
+            ...p,
+            vendorName: store.storeName,
+            isOfficialStore: Boolean(store.platformOwned),
+            categoryName: catById.get(p.categoryId)?.name ?? p.categoryName,
+          };
+        });
       const usedCats = new Set(visible.map((p) => p.categoryId));
       setProducts(visible);
       setCategories(cats.filter((c) => usedCats.has(c.id)));

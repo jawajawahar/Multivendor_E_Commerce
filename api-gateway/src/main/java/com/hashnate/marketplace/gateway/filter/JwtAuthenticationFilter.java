@@ -23,7 +23,6 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             "/api/v1/users/login",
             "/api/v1/users/register",
             "/api/v1/products",
-            "/api/v1/categories",
             "/actuator"
     );
 
@@ -40,6 +39,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             if (path.startsWith(publicPath)) {
                 return chain.filter(exchange);
             }
+        }
+
+        // Storefront and seller/admin forms read active categories publicly; creating/editing categories requires auth.
+        if (HttpMethod.GET.equals(exchange.getRequest().getMethod()) && path.equals("/api/v1/categories")) {
+            return chain.filter(exchange);
         }
 
         // Storefront shows store names to signed-out shoppers, so reading vendor profiles is public.

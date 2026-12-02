@@ -39,6 +39,10 @@ public final class SeetuDtos {
 
     public record RecordCashRequest(@Size(max = 80) String reference) {}
 
+    public record RejectSlipRequest(@NotBlank @Size(max = 500) String reason) {}
+
+    public record SlipPayload(byte[] data, String contentType, String fileName) {}
+
     // ---- Responses ----
 
     public record GroupSummary(
@@ -86,8 +90,38 @@ public final class SeetuDtos {
             InstallmentStatus status,
             PaymentMethod paymentMethod,
             String paymentReference,
+            String bankName,
+            LocalDate depositDate,
+            String paymentNotes,
+            boolean hasSlip,
+            String slipFileName,
+            String slipContentType,
+            Instant submittedAt,
+            Instant verifiedAt,
+            String rejectionReason,
             Instant paidAt,
             boolean overdue
+    ) {}
+
+    public record PendingSlipView(
+            Long installmentId,
+            Long groupId,
+            String groupTitle,
+            Long memberId,
+            String memberName,
+            String memberEmail,
+            String memberPhone,
+            int tokenNumber,
+            int monthNumber,
+            BigDecimal amount,
+            LocalDate dueDate,
+            String bankName,
+            String paymentReference,
+            LocalDate depositDate,
+            String paymentNotes,
+            String slipFileName,
+            String slipContentType,
+            Instant submittedAt
     ) {}
 
     public record MembershipView(

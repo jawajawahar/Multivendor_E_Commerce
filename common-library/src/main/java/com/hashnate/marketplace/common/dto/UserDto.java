@@ -20,4 +20,5 @@ public class UserDto {
     private boolean active;
     private Set<UserRole> roles;
     private Long vendorId;
+    private java.time.Instant createdAt;
 }

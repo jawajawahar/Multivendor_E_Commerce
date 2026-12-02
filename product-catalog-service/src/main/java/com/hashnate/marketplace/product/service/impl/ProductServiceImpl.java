@@ -11,6 +11,7 @@ import com.hashnate.marketplace.product.entity.Category;
 import com.hashnate.marketplace.product.entity.Product;
 import com.hashnate.marketplace.product.repository.CategoryRepository;
 import com.hashnate.marketplace.product.repository.ProductRepository;
+import com.hashnate.marketplace.product.repository.ProductReviewRepository;
 import com.hashnate.marketplace.product.service.ProductService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductReviewRepository productReviewRepository;
 
     // DSA Component 1: Autocomplete Prefix Tree (Trie)
     private final AutocompleteTrie searchTrie = new AutocompleteTrie();
@@ -54,8 +56,14 @@ public class ProductServiceImpl implements ProductService {
     public ProductDto createProduct(Long vendorId, Long categoryId, String name, String sku,
                                     String description, BigDecimal price, BigDecimal compareAtPrice,
                                     List<String> imageUrls) {
+        if (categoryId == null) {
+            throw new MarketplaceException("Category is required", "CATEGORY_REQUIRED");
+        }
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Category", categoryId));
+        if (!category.isActive()) {
+            throw new MarketplaceException("Selected category is inactive: " + category.getName(), "CATEGORY_INACTIVE");
+        }
 
         if (productRepository.findBySku(sku).isPresent()) {
             throw new MarketplaceException("SKU already exists: " + sku, "DUPLICATE_SKU");
@@ -220,6 +228,58 @@ public class ProductServiceImpl implements ProductService {
             } catch (Exception ignored) {}
         }
         return result;
+    }
+
+    @Override
+    @Transactional
+    public ProductDto updateProduct(Long productId, Long categoryId, String name, String sku,
+                                    String description, BigDecimal price, BigDecimal compareAtPrice,
+                                    List<String> imageUrls, Integer availableStock) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+
+        if (categoryId != null) {
+            categoryRepository.findById(categoryId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Category", categoryId));
+            product.setCategoryId(categoryId);
+        }
+        if (name != null && !name.isBlank()) {
+            product.setName(name.trim());
+            searchTrie.insert(product.getName(), 1);
+        }
+        if (sku != null && !sku.isBlank()) {
+            product.setSku(sku.trim());
+        }
+        if (description != null) {
+            product.setDescription(description);
+        }
+        if (price != null) {
+            product.setPrice(price);
+        }
+        product.setCompareAtPrice(compareAtPrice);
+        if (imageUrls != null) {
+            product.setImageUrls(new ArrayList<>(imageUrls));
+        }
+        if (availableStock != null) {
+            product.setAvailableStock(Math.max(0, availableStock));
+        }
+
+        Product saved = productRepository.save(product);
+        String catName = categoryRepository.findById(saved.getCategoryId())
+                .map(Category::getName)
+                .orElse("General");
+        ProductDto dto = mapToDto(saved, catName);
+        productLruCache.put(saved.getId(), dto);
+        return dto;
+    }
+
+    @Override
+    @Transactional
+    public void deleteProduct(Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
+        productReviewRepository.deleteByProductId(productId);
+        productRepository.delete(product);
     }
 
     private String generateSlug(String input) {

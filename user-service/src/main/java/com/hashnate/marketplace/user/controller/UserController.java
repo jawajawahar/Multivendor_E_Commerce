@@ -70,4 +70,32 @@ public class UserController {
         userService.assignVendorId(userId, vendorId);
         return ResponseEntity.ok(ApiResponse.ok(null, "Vendor ID assigned successfully"));
     }
+
+    @GetMapping("/customers")
+    public ResponseEntity<ApiResponse<java.util.List<UserDto>>> getCustomers() {
+        java.util.List<UserDto> customers = userService.getAllCustomers();
+        return ResponseEntity.ok(ApiResponse.ok(customers));
+    }
+
+    @GetMapping("/staff")
+    public ResponseEntity<ApiResponse<java.util.List<UserDto>>> getStaff() {
+        java.util.List<UserDto> staff = userService.getAllStaff();
+        return ResponseEntity.ok(ApiResponse.ok(staff));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ApiResponse<UserDto>> updateUserStatus(
+            @PathVariable("id") Long id,
+            @RequestParam("active") boolean active) {
+        UserDto updated = userService.updateStatus(id, active);
+        return ResponseEntity.ok(ApiResponse.ok(updated, "User status updated successfully"));
+    }
+
+    @PatchMapping("/{id}/role")
+    public ResponseEntity<ApiResponse<UserDto>> updateUserRole(
+            @PathVariable("id") Long id,
+            @RequestParam("role") UserRole role) {
+        UserDto updated = userService.updateRole(id, role);
+        return ResponseEntity.ok(ApiResponse.ok(updated, "User role updated successfully"));
+    }
 }

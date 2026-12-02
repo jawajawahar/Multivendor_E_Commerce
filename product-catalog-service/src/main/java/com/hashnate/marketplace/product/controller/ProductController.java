@@ -138,6 +138,36 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.ok(trending));
     }
 
+    @Data
+    public static class UpdateProductRequest {
+        private Long categoryId;
+        private String name;
+        private String sku;
+        private String description;
+        private BigDecimal price;
+        private BigDecimal compareAtPrice;
+        private List<String> imageUrls;
+        private Integer stock;
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<ProductDto>> updateProduct(
+            @PathVariable("id") Long id,
+            @RequestBody UpdateProductRequest request) {
+        ProductDto updated = productService.updateProduct(
+                id,
+                request.getCategoryId(),
+                request.getName(),
+                request.getSku(),
+                request.getDescription(),
+                request.getPrice(),
+                request.getCompareAtPrice(),
+                request.getImageUrls(),
+                request.getStock()
+        );
+        return ResponseEntity.ok(ApiResponse.ok(updated, "Product updated successfully"));
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<ProductDto>> updateStatus(
             @PathVariable("id") Long id,
@@ -153,5 +183,11 @@ public class ProductController {
             @RequestParam("commissionRate") BigDecimal commissionRate) {
         ProductDto updated = productService.updateProductCommission(id, commissionRate);
         return ResponseEntity.ok(ApiResponse.ok(updated, "Product commission updated"));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable("id") Long id) {
+        productService.deleteProduct(id);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Product deleted"));
     }
 }

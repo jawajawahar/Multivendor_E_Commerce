@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Plus, Star } from "lucide-react";
 import { Product } from "@/lib/types";
@@ -61,11 +61,24 @@ function AddButton({ added, onAdd, name }: { added: boolean; onAdd: () => void; 
 }
 
 function Image({ product, className }: { product: Product; className: string }) {
-  const hasMultiple = Boolean(product.imageUrls && product.imageUrls.length > 1);
-  const primary = product.imageUrls && product.imageUrls[0];
-  const secondary = hasMultiple ? product.imageUrls[1] : null;
+  const images = product.imageUrls ?? [];
+  const hasMultiple = images.length > 1;
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-  if (!primary) {
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [product.id, images.length]);
+
+  useEffect(() => {
+    if (!hasMultiple || paused) return;
+    const timer = setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % images.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [hasMultiple, paused, images.length]);
+
+  if (images.length === 0) {
     return (
       <div className="w-full h-full flex items-center justify-center font-display text-[28px] font-bold text-ink-4">
         {product.name.charAt(0)}
@@ -74,30 +87,36 @@ function Image({ product, className }: { product: Product; className: string }) 
   }
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      {/* Primary Image */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={primary}
-        alt={product.name}
-        loading="lazy"
-        className={`${className} ${secondary ? "group-hover:opacity-0 transition-opacity duration-500" : ""}`}
-      />
-      {/* Secondary Image on Hover */}
-      {secondary && (
+    <div
+      className="relative w-full h-full overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {images.map((url, idx) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={secondary}
-          alt={`${product.name} secondary angle`}
-          loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          key={`${url}-${idx}`}
+          src={url}
+          alt={idx === 0 ? product.name : `${product.name} view ${idx + 1}`}
+          loading={idx === 0 ? "lazy" : "eager"}
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 w-full h-full object-contain p-2 transition-opacity duration-500 ${
+            idx === activeIdx ? "opacity-100" : "opacity-0 pointer-events-none"
+          } ${className}`}
         />
-      )}
-      {/* Multiple Images Indicator Badge */}
+      ))}
+
       {hasMultiple && (
-        <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-ink/70 text-white backdrop-blur-xs pointer-events-none">
-          {product.imageUrls.length}
-        </span>
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-ink/45 backdrop-blur-xs">
+          {images.map((_, idx) => (
+            <span
+              key={idx}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx === activeIdx ? "w-3 bg-white" : "w-1.5 bg-white/55"
+              }`}
+            />
+          ))}
+        </div>
       )}
     </div>
   );
@@ -117,10 +136,17 @@ export function ProductCard({ product }: { product: Product }) {
             {off}% OFF
           </span>
         )}
-        <Image product={product} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        <Image product={product} className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]" />
       </Link>
       <div className="p-4 flex-1 flex flex-col">
-        <p className="text-[13px] font-semibold text-brand truncate">{product.vendorName}</p>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <p className="text-[13px] font-semibold text-brand truncate">{product.vendorName}</p>
+          {product.isOfficialStore && (
+            <span className="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Official
+            </span>
+          )}
+        </div>
         <h3 className="mt-1 t-card line-clamp-2">
           <Link href={href} className="hover:text-brand">{product.name}</Link>
         </h3>
@@ -184,7 +210,14 @@ export function ProductRow({ product }: { product: Product }) {
         <Image product={product} className="w-full h-full object-cover" />
       </Link>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-brand">{product.vendorName}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-[13px] font-semibold text-brand">{product.vendorName}</p>
+          {product.isOfficialStore && (
+            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Official
+            </span>
+          )}
+        </div>
         <h3 className="mt-0.5 t-card line-clamp-2">
           <Link href={href} className="hover:text-brand">{product.name}</Link>
         </h3>

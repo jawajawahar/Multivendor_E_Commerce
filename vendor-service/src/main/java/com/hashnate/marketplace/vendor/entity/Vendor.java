@@ -75,6 +75,10 @@ public class Vendor {
     @Builder.Default
     private Double disputeRate = 0.0;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private boolean platformOwned = false;
+
     @Column(nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();

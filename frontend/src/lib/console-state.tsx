@@ -96,10 +96,15 @@ export function useSeller() {
   return ctx;
 }
 
+export function useOptionalSeller() {
+  return useContext(SellerContext);
+}
+
 /* ----------------------------------------------------------------- Admin */
 
 interface AdminState {
   stores: Vendor[];
+  platformStore: Vendor | null;
   pendingProducts: Product[];
   subOrders: SubOrder[];
   settlements: Settlement[];
@@ -115,7 +120,7 @@ const AdminContext = createContext<AdminState | null>(null);
 const STORE_STATUSES: VendorStatus[] = ["PENDING_APPROVAL", "VERIFIED", "ACTIVE", "SUSPENDED", "REJECTED"];
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<Omit<AdminState, "reload" | "storeName">>({
+  const [state, setState] = useState<Omit<AdminState, "reload" | "storeName" | "platformStore">>({
     stores: [],
     pendingProducts: [],
     subOrders: [],
@@ -164,8 +169,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, [reload]);
 
   const storeName = (vendorId: number) => state.stores.find((v) => v.id === vendorId)?.storeName ?? `Store #${vendorId}`;
+  const platformStore = state.stores.find((v) => v.platformOwned) ?? null;
 
-  return <AdminContext.Provider value={{ ...state, storeName, reload }}>{children}</AdminContext.Provider>;
+  return <AdminContext.Provider value={{ ...state, platformStore, storeName, reload }}>{children}</AdminContext.Provider>;
 }
 
 export function useAdmin() {

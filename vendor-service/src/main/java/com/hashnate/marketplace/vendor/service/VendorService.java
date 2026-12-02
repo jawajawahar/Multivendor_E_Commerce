@@ -17,4 +17,6 @@ public interface VendorService {
     VendorDto updateVendorStatus(Long vendorId, VendorStatus status);
     VendorDto updateKycStatus(Long vendorId, KycStatus kycStatus);
     VendorDto updateCommissionRate(Long vendorId, BigDecimal ratePercentage);
+    VendorDto getPlatformStore();
+    VendorDto ensurePlatformStore(Long ownerUserId, String storeName, String email, String description);
 }

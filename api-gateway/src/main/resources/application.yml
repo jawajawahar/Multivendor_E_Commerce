@@ -64,7 +64,7 @@ spring:
         - id: order-service-route
           uri: lb://order-fulfilment-service
           predicates:
-            - Path=/api/v1/orders/**
+            - Path=/api/v1/orders/**, /api/v1/shipping/**
           filters:
             - name: CircuitBreaker
               args:

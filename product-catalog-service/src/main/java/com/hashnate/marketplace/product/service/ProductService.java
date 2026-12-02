@@ -10,6 +10,7 @@ import java.util.List;
 
 public interface ProductService {
     ProductDto createProduct(Long vendorId, Long categoryId, String name, String sku, String description, BigDecimal price, BigDecimal compareAtPrice, List<String> imageUrls);
+    ProductDto updateProduct(Long productId, Long categoryId, String name, String sku, String description, BigDecimal price, BigDecimal compareAtPrice, List<String> imageUrls, Integer availableStock);
     ProductDto getProductById(Long id);
     ProductDto getProductBySlug(String slug);
     Page<ProductDto> getProductsByCategory(Long categoryId, Pageable pageable);
@@ -20,6 +21,7 @@ public interface ProductService {
     ProductDto updateProductStatus(Long productId, ProductStatus status);
     ProductDto updateProductStatus(Long productId, ProductStatus status, BigDecimal commissionRate);
     ProductDto updateProductCommission(Long productId, BigDecimal commissionRate);
+    void deleteProduct(Long productId);
 
     // DSA Capabilities
     List<String> autocompleteSearch(String prefix, int limit);

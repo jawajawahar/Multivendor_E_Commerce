@@ -7,6 +7,7 @@ import { ChevronDown, Search, ShoppingBag, User } from "lucide-react";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store-context";
 import { Logo } from "@/components/ui/Logo";
+import type { PlatformSettings } from "@/lib/platform-settings";
 
 function SearchBox({ className = "" }: { className?: string }) {
   const router = useRouter();
@@ -180,19 +181,36 @@ function AccountMenu() {
 
 export function StoreHeader() {
   const { cartCount, openCart } = useStore();
+  const [settings, setSettings] = useState<PlatformSettings | null>(null);
+
+  useEffect(() => {
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.data) setSettings(j.data);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-line">
+      {settings?.maintenanceMode && (
+        <div className="bg-[#0D2459] text-white text-center text-xs sm:text-[13px] font-medium px-4 py-2">
+          {settings.maintenanceMessage || "Scheduled maintenance is in progress."}
+        </div>
+      )}
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center gap-4 sm:gap-8">
         <Logo size="lg" />
         <SearchBox className="hidden md:block flex-1 max-w-2xl" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <Link
-            href="/sell"
-            className="btn btn-ghost hidden md:inline-flex text-[14px] font-semibold text-brand hover:text-brand-ink"
-          >
-            Sell on Marketplace
-          </Link>
+          {settings?.allowNewSellerApplications !== false && (
+            <Link
+              href="/sell"
+              className="btn btn-ghost hidden md:inline-flex text-[14px] font-semibold text-brand hover:text-brand-ink"
+            >
+              Sell on Marketplace
+            </Link>
+          )}
           <Link href="/seetu" className="btn btn-ghost">
             Seetu
           </Link>

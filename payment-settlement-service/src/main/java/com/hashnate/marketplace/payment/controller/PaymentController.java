@@ -25,4 +25,9 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<PaymentResponseDto>> getPayment(@PathVariable("orderId") Long orderId) {
         return ResponseEntity.ok(ApiResponse.ok(paymentService.getPaymentByOrderId(orderId)));
     }
+
+    @GetMapping("/all")
+    public ResponseEntity<ApiResponse<java.util.List<PaymentResponseDto>>> getAllPayments() {
+        return ResponseEntity.ok(ApiResponse.ok(paymentService.getAllPayments()));
+    }
 }

@@ -4,6 +4,8 @@ import com.hashnate.marketplace.common.dto.ApiResponse;
 import com.hashnate.marketplace.common.dto.OrderDto;
 import com.hashnate.marketplace.common.dto.VendorSubOrderDto;
 import com.hashnate.marketplace.common.enums.OrderStatus;
+import com.hashnate.marketplace.order.repository.OrderRepository;
+import com.hashnate.marketplace.order.repository.VendorSubOrderRepository;
 import com.hashnate.marketplace.order.service.OrderService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,8 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    private final VendorSubOrderRepository subOrderRepo;
+    private final OrderRepository orderRepo;
 
     @Data
     public static class CheckoutRequest {
@@ -43,6 +47,11 @@ public class OrderController {
                 request.getItems()
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(created, "Order placed successfully"));
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<ApiResponse<List<OrderDto>>> getAllOrders() {
+        return ResponseEntity.ok(ApiResponse.ok(orderService.getAllOrders()));
     }
 
     @GetMapping("/{id}")
@@ -87,9 +96,39 @@ public class OrderController {
     public ResponseEntity<ApiResponse<VendorSubOrderDto>> updateSubOrderStatus(
             @PathVariable("subOrderId") Long subOrderId,
             @RequestParam("status") OrderStatus status,
+            @RequestParam(name = "vendorId", required = false) Long vendorId,
             @RequestParam(name = "carrier", required = false) String carrier,
             @RequestParam(name = "trackingNumber", required = false) String trackingNumber) {
-        VendorSubOrderDto updated = orderService.updateSubOrderStatus(subOrderId, status, carrier, trackingNumber);
+        VendorSubOrderDto updated = orderService.updateSubOrderStatus(subOrderId, status, vendorId, carrier, trackingNumber);
         return ResponseEntity.ok(ApiResponse.ok(updated, "Vendor fulfilment status updated"));
+    }
+
+    @GetMapping("/verify-purchase")
+    public ResponseEntity<ApiResponse<Boolean>> verifyPurchase(
+            @RequestParam("customerId") Long customerId,
+            @RequestParam("productId") Long productId) {
+        boolean eligible = subOrderRepo.existsDeliveredPurchaseByCustomerAndProduct(customerId, productId);
+        return ResponseEntity.ok(ApiResponse.ok(eligible));
+    }
+
+    public record CustomerMetrics(
+            Long customerId,
+            long totalOrders,
+            java.math.BigDecimal totalSpent,
+            java.time.Instant lastOrderAt,
+            String lastAddress
+    ) {}
+
+    @GetMapping("/metrics/customers")
+    public ResponseEntity<ApiResponse<java.util.List<CustomerMetrics>>> getCustomerMetrics() {
+        java.util.List<Object[]> rows = orderRepo.findCustomerOrderAggregates();
+        java.util.List<CustomerMetrics> list = rows.stream().map(r -> new CustomerMetrics(
+                ((Number) r[0]).longValue(),
+                ((Number) r[1]).longValue(),
+                (java.math.BigDecimal) r[2],
+                (java.time.Instant) r[3],
+                (String) r[4]
+        )).toList();
+        return ResponseEntity.ok(ApiResponse.ok(list));
     }
 }

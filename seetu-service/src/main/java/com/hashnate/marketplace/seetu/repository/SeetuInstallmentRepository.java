@@ -17,6 +17,8 @@ public interface SeetuInstallmentRepository extends JpaRepository<SeetuInstallme
 
     List<SeetuInstallment> findByMemberIdOrderByMonthNumberAsc(Long memberId);
 
+    List<SeetuInstallment> findByStatusOrderBySubmittedAtAsc(InstallmentStatus status);
+
     boolean existsByGroupIdAndStatus(Long groupId, InstallmentStatus status);
 
     void deleteByMemberId(Long memberId);

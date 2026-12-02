@@ -1,6 +1,6 @@
 export type SeetuGroupStatus = "ENROLLING" | "ACTIVE" | "COMPLETED" | "CANCELLED";
-export type InstallmentStatus = "PENDING" | "PAID" | "OVERDUE";
-export type PaymentMethod = "ONLINE" | "CASH";
+export type InstallmentStatus = "PENDING" | "PENDING_VERIFICATION" | "PAID" | "REJECTED" | "OVERDUE";
+export type PaymentMethod = "ONLINE" | "CASH" | "BANK_TRANSFER";
 export type RewardOrderStatus = "PENDING" | "PLACED" | "FAILED";
 
 export interface SeetuGroupSummary {
@@ -56,8 +56,38 @@ export interface InstallmentView {
   status: InstallmentStatus;
   paymentMethod: PaymentMethod | null;
   paymentReference: string | null;
+  bankName: string | null;
+  depositDate: string | null;
+  paymentNotes: string | null;
+  hasSlip: boolean;
+  slipFileName: string | null;
+  slipContentType: string | null;
+  submittedAt: string | null;
+  verifiedAt: string | null;
+  rejectionReason: string | null;
   paidAt: string | null;
   overdue: boolean;
+}
+
+export interface PendingSlipView {
+  installmentId: number;
+  groupId: number;
+  groupTitle: string;
+  memberId: number;
+  memberName: string;
+  memberEmail: string | null;
+  memberPhone: string | null;
+  tokenNumber: number;
+  monthNumber: number;
+  amount: number;
+  dueDate: string | null;
+  bankName: string | null;
+  paymentReference: string | null;
+  depositDate: string | null;
+  paymentNotes: string | null;
+  slipFileName: string | null;
+  slipContentType: string | null;
+  submittedAt: string | null;
 }
 
 export interface MembershipView {

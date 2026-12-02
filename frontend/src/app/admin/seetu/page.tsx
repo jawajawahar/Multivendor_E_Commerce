@@ -5,17 +5,23 @@ import { seetuApi } from "@/lib/seetu-api";
 import {
   AdminGroupDetail,
   CreateSeetuGroupRequest,
+  InstallmentView,
+  PendingSlipView,
   SeetuGroupSummary,
 } from "@/lib/seetu-types";
 import { api } from "@/lib/api";
 import { Product } from "@/lib/types";
+import { SlipPreviewModal, SlipReviewTarget } from "@/components/seetu/SlipPreviewModal";
 import {
   AlertCircle,
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   CreditCard,
+  Eye,
   Gift,
   Package,
   Plus,
@@ -55,9 +61,22 @@ export default function AdminSeetuPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [cashReference, setCashReference] = useState("");
   const [selectedInstallmentId, setSelectedInstallmentId] = useState<number | null>(null);
+  const [collapsedMembers, setCollapsedMembers] = useState<Record<number, boolean>>({});
+  const [duesMemberPage, setDuesMemberPage] = useState(0);
+  const [pendingSlips, setPendingSlips] = useState<PendingSlipView[]>([]);
+  const [reviewSlipTarget, setReviewSlipTarget] = useState<SlipReviewTarget | null>(null);
+  const [slipActionBusy, setSlipActionBusy] = useState(false);
+
+  const loadPendingSlips = () => {
+    seetuApi
+      .getPendingVerifications()
+      .then((list) => setPendingSlips(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  };
 
   const loadGroups = (selectId?: number) => {
     setLoading(true);
+    loadPendingSlips();
     seetuApi
       .listAdminGroups()
       .then((data) => {
@@ -72,6 +91,62 @@ export default function AdminSeetuPage() {
       .finally(() => setLoading(false));
   };
 
+  const refreshAllSeetuData = async () => {
+    loadPendingSlips();
+    if (selectedGroupId) {
+      const detail = await seetuApi.getAdminGroup(selectedGroupId);
+      setSelectedGroupDetail(detail);
+    }
+    loadGroups(selectedGroupId ?? undefined);
+  };
+
+  const handleApproveSlip = async (installmentId: number) => {
+    setSlipActionBusy(true);
+    setError(null);
+    try {
+      await seetuApi.approveSlip(installmentId);
+      setReviewSlipTarget(null);
+      setSuccessMsg("Bank slip verified & approved! Installment marked as Paid.");
+      await refreshAllSeetuData();
+    } catch (err: any) {
+      setError(err.message || "Failed to approve bank slip");
+    } finally {
+      setSlipActionBusy(false);
+    }
+  };
+
+  const handleRejectSlip = async (installmentId: number, reason: string) => {
+    setSlipActionBusy(true);
+    setError(null);
+    try {
+      await seetuApi.rejectSlip(installmentId, reason);
+      setReviewSlipTarget(null);
+      setSuccessMsg("Bank slip rejected. Member has been notified to re-upload.");
+      await refreshAllSeetuData();
+    } catch (err: any) {
+      setError(err.message || "Failed to reject bank slip");
+    } finally {
+      setSlipActionBusy(false);
+    }
+  };
+
+  const openMemberSlipModal = (groupTitle: string, memberName: string, tokenNo: number, inst: InstallmentView, canModerate: boolean) => {
+    setReviewSlipTarget({
+      installmentId: inst.id,
+      title: `${groupTitle} · Month ${inst.monthNumber}`,
+      subtitle: `${memberName} (Turn #${tokenNo})`,
+      amount: inst.amount,
+      bankName: inst.bankName,
+      paymentReference: inst.paymentReference,
+      depositDate: inst.depositDate,
+      paymentNotes: inst.paymentNotes,
+      slipFileName: inst.slipFileName,
+      slipContentType: inst.slipContentType,
+      submittedAt: inst.submittedAt,
+      canModerate,
+    });
+  };
+
   useEffect(() => {
     loadGroups();
   }, []);
@@ -81,6 +156,7 @@ export default function AdminSeetuPage() {
       setSelectedGroupDetail(null);
       return;
     }
+    setDuesMemberPage(0);
     setDetailLoading(true);
     seetuApi
       .getAdminGroup(selectedGroupId)
@@ -193,9 +269,6 @@ export default function AdminSeetuPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-5 border-b border-line">
         <div>
           <h1 className="text-2xl font-bold text-ink tracking-tight">Product Chit Schemes</h1>
-          <p className="text-sm text-ink-3 mt-0.5">
-            Manage fixed-turn delivery queues, track member installments, and dispatch products.
-          </p>
         </div>
 
         <button
@@ -229,6 +302,83 @@ export default function AdminSeetuPage() {
           <button onClick={() => setSuccessMsg(null)} className="p-1 hover:opacity-75">
             <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {/* Pending Bank Slip Verifications Queue */}
+      {pendingSlips.length > 0 && (
+        <div className="mb-6 bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 bg-amber-50/80 border-b border-amber-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-4 h-4 text-amber-700" />
+              <h2 className="text-sm font-bold text-amber-950">
+                Pending Bank Slip Verifications ({pendingSlips.length})
+              </h2>
+            </div>
+            <span className="text-xs text-amber-800 font-medium">
+              Verify uploaded bank receipts before marking monthly installments Paid
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-line bg-paper/60 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                  <th className="py-2.5 px-4">Member</th>
+                  <th className="py-2.5 px-4">Seetu Scheme</th>
+                  <th className="py-2.5 px-4">Month</th>
+                  <th className="py-2.5 px-4">Bank &amp; Reference</th>
+                  <th className="py-2.5 px-4 text-right">Amount</th>
+                  <th className="py-2.5 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {pendingSlips.map((s) => (
+                  <tr key={s.installmentId} className="hover:bg-paper/40">
+                    <td className="py-3 px-4">
+                      <span className="font-bold text-ink block">{s.memberName}</span>
+                      <span className="text-xs text-ink-3 font-mono">
+                        Turn #{s.tokenNumber} {s.memberPhone ? `• ${s.memberPhone}` : ""}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-ink">{s.groupTitle}</td>
+                    <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap">Month {s.monthNumber}</td>
+                    <td className="py-3 px-4 text-xs">
+                      <span className="font-bold text-ink block">{s.bankName || "—"}</span>
+                      <span className="font-mono text-ink-3">{s.paymentReference || "—"}</span>
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-ink num whitespace-nowrap">
+                      ₹{s.amount.toLocaleString("en-IN")}
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedGroupId(s.groupId);
+                          setReviewSlipTarget({
+                            installmentId: s.installmentId,
+                            title: `${s.groupTitle} · Month ${s.monthNumber}`,
+                            subtitle: `${s.memberName} (Turn #${s.tokenNumber})`,
+                            amount: s.amount,
+                            bankName: s.bankName,
+                            paymentReference: s.paymentReference,
+                            depositDate: s.depositDate,
+                            paymentNotes: s.paymentNotes,
+                            slipFileName: s.slipFileName,
+                            slipContentType: s.slipContentType,
+                            submittedAt: s.submittedAt,
+                            canModerate: true,
+                          });
+                        }}
+                        className="btn btn-sm bg-brand text-white hover:bg-brand-ink text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Review &amp; Verify
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -303,7 +453,7 @@ export default function AdminSeetuPage() {
                 const statusStyles = {
                   ACTIVE: "bg-teal-50 text-teal-700 border-teal-200/60",
                   ENROLLING: "bg-amber-50 text-amber-700 border-amber-200/60",
-                  COMPLETED: "bg-slate-100 text-slate-600 border-slate-200",
+                  COMPLETED: "bg-[#EEF3FA] text-[#526586] border-[#DCE6F5]",
                   CANCELLED: "bg-rose-50 text-rose-700 border-rose-200",
                 }[g.status] || "bg-paper text-ink-3 border-line";
 
@@ -490,157 +640,491 @@ export default function AdminSeetuPage() {
                     ))}
                   </div>
 
-                  {/* Tab 1: Turn Schedule */}
+                  {/* Tab 1: Turn Schedule (Full Horizontal Table View) */}
                   {activeTab === "TURNS" && (
-                    <div className="bg-white rounded-2xl border border-line p-5 shadow-xs">
-                      <div className="space-y-2.5">
-                        {Array.from({ length: group.totalMembers }, (_, idx) => {
-                          const turnNo = idx + 1;
-                          const m = members.find((mem) => mem.tokenNumber === turnNo);
-                          const draw = draws.find((d) => d.monthNumber === turnNo);
-                          const isCurrent = group.status === "ACTIVE" && turnNo === currentTurn;
+                    <div className="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-sm">
+                          <thead>
+                            <tr className="border-b border-line bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                              <th className="py-3 px-4 w-[90px]">Turn #</th>
+                              <th className="py-3 px-4">Member</th>
+                              <th className="py-3 px-4">Phone</th>
+                              <th className="py-3 px-4">Delivery Month</th>
+                              <th className="py-3 px-4">Paid Dues</th>
+                              <th className="py-3 px-4 text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-line">
+                            {Array.from({ length: group.totalMembers }, (_, idx) => {
+                              const turnNo = idx + 1;
+                              const m = members.find((mem) => mem.tokenNumber === turnNo);
+                              const draw = draws.find((d) => d.monthNumber === turnNo);
+                              const isCurrent = group.status === "ACTIVE" && turnNo === currentTurn;
+                              const paidCount = m ? m.installments.filter((i) => i.status === "PAID").length : 0;
 
-                          return (
-                            <div
-                              key={turnNo}
-                              className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm transition-all ${
-                                isCurrent
-                                  ? "bg-brand/5 border-brand shadow-xs"
-                                  : draw
-                                  ? "bg-emerald-50/50 border-emerald-200"
-                                  : m
-                                  ? "bg-white border-line"
-                                  : "bg-paper/40 border-line border-dashed text-ink-4"
-                              }`}
-                            >
-                              <div className="flex items-center gap-3.5">
-                                <span
-                                  className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
-                                    draw
-                                      ? "bg-emerald-600 text-white"
-                                      : isCurrent
-                                      ? "bg-brand text-white"
-                                      : "bg-paper text-ink-3 border border-line"
+                              return (
+                                <tr
+                                  key={turnNo}
+                                  className={`transition-colors ${
+                                    isCurrent
+                                      ? "bg-brand/5"
+                                      : draw
+                                      ? "bg-emerald-50/40"
+                                      : m
+                                      ? "bg-white hover:bg-paper/40"
+                                      : "bg-paper/30 text-ink-4"
                                   }`}
                                 >
-                                  {turnNo}
-                                </span>
-                                <div>
-                                  <div className="font-bold text-ink">
-                                    {m ? m.fullName : `Turn #${turnNo} (Open Slot)`}
-                                  </div>
-                                  <div className="text-xs text-ink-3 mt-0.5">
-                                    Delivery Month: <strong>Month {turnNo}</strong>
-                                    {m && ` • Phone: ${m.phone}`}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="self-end sm:self-center">
-                                {draw ? (
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    Delivered • #{draw.orderNumber || draw.id}
-                                  </span>
-                                ) : isCurrent ? (
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand text-white text-xs font-semibold">
-                                    <Clock className="w-3.5 h-3.5" />
-                                    Current Month
-                                  </span>
-                                ) : (
-                                  <span className="text-xs text-ink-4 font-medium">Scheduled</span>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
+                                  <td className="py-3 px-4 whitespace-nowrap">
+                                    <span
+                                      className={`w-7 h-7 rounded-full text-xs font-bold inline-flex items-center justify-center ${
+                                        draw
+                                          ? "bg-emerald-600 text-white"
+                                          : isCurrent
+                                          ? "bg-brand text-white"
+                                          : "bg-paper text-ink-3 border border-line"
+                                      }`}
+                                    >
+                                      {turnNo}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    {m ? (
+                                      <div>
+                                        <span className="font-bold text-ink block">{m.fullName}</span>
+                                        {m.email && <span className="text-xs text-ink-3">{m.email}</span>}
+                                      </div>
+                                    ) : (
+                                      <span className="font-medium text-ink-4">Turn #{turnNo} (Open Slot)</span>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4 font-mono text-xs text-ink-2 whitespace-nowrap">
+                                    {m?.phone || "—"}
+                                  </td>
+                                  <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap">
+                                    Month {turnNo}
+                                  </td>
+                                  <td className="py-3 px-4 text-xs font-semibold text-ink-2 whitespace-nowrap">
+                                    {m ? `${paidCount} / ${group.totalMembers} Paid` : "—"}
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                                    {draw ? (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                                        <CheckCircle2 className="w-3.5 h-3.5" />
+                                        Delivered • #{draw.orderNumber || draw.id}
+                                      </span>
+                                    ) : isCurrent ? (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand text-white text-xs font-semibold">
+                                        <Clock className="w-3.5 h-3.5" />
+                                        Current Month
+                                      </span>
+                                    ) : m ? (
+                                      <span className="inline-flex px-2.5 py-1 rounded-full bg-paper text-ink-3 border border-line text-xs font-medium">
+                                        Scheduled
+                                      </span>
+                                    ) : (
+                                      <span className="text-xs text-ink-4 font-medium">Open</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   )}
 
-                  {/* Tab 2: Member Dues & Cash Payment Entry */}
+                  {/* Tab 2: Member Dues & Cash Payment Entry (Single Full Card with Member Pagination) */}
                   {activeTab === "DUES" && (
-                    <div className="bg-white rounded-2xl border border-line p-5 shadow-xs">
+                    <div className="space-y-4">
                       {members.length === 0 ? (
-                        <div className="py-12 text-center text-sm text-ink-4">No members have joined yet.</div>
-                      ) : (
-                        <div className="space-y-3.5">
-                          {members.map((m) => {
-                            const paidCount = m.installments.filter((i) => i.status === "PAID").length;
+                        <div className="bg-white rounded-2xl border border-line p-12 text-center text-sm text-ink-4 shadow-xs">
+                          No members have joined yet.
+                        </div>
+                      ) : (() => {
+                        const sortedMembers = [...members].sort((a, b) => a.tokenNumber - b.tokenNumber);
+                        const safeIndex = Math.min(Math.max(0, duesMemberPage), Math.max(0, sortedMembers.length - 1));
+                        const m = sortedMembers[safeIndex];
 
-                            return (
-                              <div key={m.id} className="p-4 rounded-xl border border-line bg-paper/30">
-                                <div className="flex justify-between items-center mb-3 pb-2 border-b border-line">
-                                  <div>
-                                    <span className="font-bold text-sm text-ink">{m.fullName}</span>
-                                    <span className="text-xs text-ink-3 ml-2 font-medium">
-                                      (Turn #{m.tokenNumber} &bull; Delivery: Month {m.tokenNumber})
+                        const sortedInstallments = [...m.installments].sort((a, b) => a.monthNumber - b.monthNumber);
+                        const paidList = sortedInstallments.filter((i) => i.status === "PAID");
+                        const paidCount = paidList.length;
+                        const totalPaid = paidList.reduce((sum, i) => sum + i.amount, 0);
+                        const totalDue = sortedInstallments.reduce((sum, i) => sum + i.amount, 0);
+                        const nextUnpaid = sortedInstallments.find((i) => i.status !== "PAID");
+
+                        const prevMember = safeIndex > 0 ? sortedMembers[safeIndex - 1] : null;
+                        const nextMember = safeIndex < sortedMembers.length - 1 ? sortedMembers[safeIndex + 1] : null;
+
+                        return (
+                          <div className="space-y-4">
+                            {/* Member Pagination Control Bar */}
+                            <div className="bg-white rounded-2xl border border-line p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
+                              {/* Left: Current Member Indicator */}
+                              <div className="flex items-center gap-3">
+                                <span className="w-9 h-9 rounded-full bg-brand text-white font-bold inline-flex items-center justify-center text-sm shrink-0">
+                                  #{m.tokenNumber}
+                                </span>
+                                <div>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-bold text-base text-ink">{m.fullName}</span>
+                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-paper text-ink-2 border border-line">
+                                      Member {safeIndex + 1} of {sortedMembers.length}
                                     </span>
                                   </div>
-                                  <span className="text-xs font-semibold text-ink-2 bg-paper px-2.5 py-1 rounded-lg">
-                                    {paidCount} of {group.totalMembers} Paid
-                                  </span>
-                                </div>
-
-                                <div className="flex flex-wrap gap-2">
-                                  {m.installments.map((inst) => (
-                                    <div
-                                      key={inst.id}
-                                      className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 ${
-                                        inst.status === "PAID"
-                                          ? "bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold"
-                                          : "bg-white border-line text-ink"
-                                      }`}
-                                    >
-                                      <span>M{inst.monthNumber}: ₹{inst.amount.toLocaleString("en-IN")}</span>
-                                      {inst.status === "PAID" ? (
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                      ) : (
-                                        <button
-                                          onClick={() => {
-                                            setSelectedInstallmentId(inst.id);
-                                            setCashReference(`CASH-M${inst.monthNumber}-${m.tokenNumber}`);
-                                          }}
-                                          className="text-[11px] px-2 py-0.5 rounded bg-brand text-white font-medium hover:bg-brand-ink transition-colors"
-                                        >
-                                          Pay Cash
-                                        </button>
-                                      )}
-                                    </div>
-                                  ))}
+                                  <div className="text-xs text-ink-3 mt-0.5">
+                                    Turn #{m.tokenNumber} (Month {m.tokenNumber} Delivery) • {paidCount} / {group.totalMembers} Paid
+                                  </div>
                                 </div>
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
+
+                              {/* Right: Select Dropdown & Prev/Next Buttons */}
+                              <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end">
+                                <button
+                                  type="button"
+                                  disabled={safeIndex === 0}
+                                  onClick={() => setDuesMemberPage((p) => Math.max(0, p - 1))}
+                                  className="btn btn-secondary text-xs px-3 py-1.5 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                                  title="Previous Member"
+                                >
+                                  <ChevronLeft className="w-4 h-4" />
+                                  <span>Prev</span>
+                                </button>
+
+                                <select
+                                  value={safeIndex}
+                                  onChange={(e) => setDuesMemberPage(Number(e.target.value))}
+                                  className="input text-xs py-1.5 px-3 font-semibold bg-paper/50 max-w-[210px]"
+                                >
+                                  {sortedMembers.map((mem, idx) => (
+                                    <option key={mem.id} value={idx}>
+                                      #{mem.tokenNumber} {mem.fullName} (Month {mem.tokenNumber})
+                                    </option>
+                                  ))}
+                                </select>
+
+                                <button
+                                  type="button"
+                                  disabled={safeIndex === sortedMembers.length - 1}
+                                  onClick={() => setDuesMemberPage((p) => Math.min(sortedMembers.length - 1, p + 1))}
+                                  className="btn btn-secondary text-xs px-3 py-1.5 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                                  title="Next Member"
+                                >
+                                  <span>Next</span>
+                                  <ChevronRight className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Quick-Jump Member Pills */}
+                            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-0.5 scrollbar-thin">
+                              {sortedMembers.map((mem, idx) => {
+                                const isCurrent = idx === safeIndex;
+                                const isAllPaid = mem.installments.every((i) => i.status === "PAID");
+                                return (
+                                  <button
+                                    key={mem.id}
+                                    type="button"
+                                    onClick={() => setDuesMemberPage(idx)}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border flex items-center gap-1.5 shrink-0 ${
+                                      isCurrent
+                                        ? "bg-brand text-white border-brand shadow-xs"
+                                        : isAllPaid
+                                        ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                                        : "bg-white text-ink-2 border-line hover:bg-paper"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-4 h-4 rounded-full text-[10px] inline-flex items-center justify-center font-bold ${
+                                        isCurrent ? "bg-white/20 text-white" : "bg-paper text-ink"
+                                      }`}
+                                    >
+                                      {mem.tokenNumber}
+                                    </span>
+                                    <span>{mem.fullName}</span>
+                                    {isAllPaid && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Single Full Card for Active Member */}
+                            <div className="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
+                              {/* Member Summary Header */}
+                              <div className="px-5 py-4 bg-paper/40 border-b border-line flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 text-left min-w-0">
+                                  <span className="w-8 h-8 rounded-full bg-ink text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                                    {m.tokenNumber}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-bold text-base text-ink">{m.fullName}</span>
+                                      <span className="text-xs text-ink-3 font-medium">
+                                        Delivery: Month {m.tokenNumber}
+                                      </span>
+                                      {m.phone && (
+                                        <span className="text-xs font-mono text-ink-3">• {m.phone}</span>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-ink-3 mt-0.5">
+                                      Paid ₹{totalPaid.toLocaleString("en-IN")} of ₹{totalDue.toLocaleString("en-IN")}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-2.5 shrink-0">
+                                  <span
+                                    className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                                      paidCount === group.totalMembers
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : "bg-white text-ink-2 border-line"
+                                    }`}
+                                  >
+                                    {paidCount} / {group.totalMembers} Paid
+                                  </span>
+                                  {nextUnpaid && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedInstallmentId(nextUnpaid.id);
+                                        setCashReference(`CASH-M${nextUnpaid.monthNumber}-${m.tokenNumber}`);
+                                      }}
+                                      className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white font-semibold hover:bg-brand-ink transition-colors"
+                                    >
+                                      Pay M{nextUnpaid.monthNumber} Cash
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Aligned Installments Table (Full 12 Months) */}
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse text-sm">
+                                  <thead>
+                                    <tr className="border-b border-line bg-paper/60 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                                      <th className="py-2.5 px-4 w-[110px]">Month</th>
+                                      <th className="py-2.5 px-4">Due Date</th>
+                                      <th className="py-2.5 px-4 text-right">Amount</th>
+                                      <th className="py-2.5 px-4">Payment / Ref</th>
+                                      <th className="py-2.5 px-4 text-center">Status</th>
+                                      <th className="py-2.5 px-4 text-right w-[130px]">Action</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-line">
+                                    {sortedInstallments.map((inst) => {
+                                      const isPaid = inst.status === "PAID";
+                                      const isPendingVerification = inst.status === "PENDING_VERIFICATION";
+                                      const isRejected = inst.status === "REJECTED";
+                                      const isOverdue = !isPaid && !isPendingVerification && (inst.status === "OVERDUE" || inst.overdue);
+                                      return (
+                                        <tr
+                                          key={inst.id}
+                                          className={
+                                            isPaid
+                                              ? "bg-emerald-50/35"
+                                              : isPendingVerification
+                                              ? "bg-amber-50/45"
+                                              : isRejected || isOverdue
+                                              ? "bg-rose-50/40"
+                                              : "bg-white hover:bg-paper/40"
+                                          }
+                                        >
+                                          <td className="py-2.5 px-4 font-semibold text-ink whitespace-nowrap">
+                                            Month {inst.monthNumber}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-xs text-ink-3 whitespace-nowrap">
+                                            {inst.dueDate
+                                              ? new Date(inst.dueDate).toLocaleDateString("en-GB", {
+                                                  day: "2-digit",
+                                                  month: "short",
+                                                  year: "numeric",
+                                                })
+                                              : "—"}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-right font-bold text-ink num whitespace-nowrap">
+                                            ₹{inst.amount.toLocaleString("en-IN")}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-xs text-ink-3 whitespace-nowrap">
+                                            {isPaid || isPendingVerification || isRejected ? (
+                                              <div>
+                                                <span className="font-semibold text-ink block">
+                                                  {inst.bankName || inst.paymentMethod || "Recorded"}
+                                                </span>
+                                                {inst.paymentReference && (
+                                                  <span className="font-mono text-[11px] text-ink-3">
+                                                    {inst.paymentReference}
+                                                  </span>
+                                                )}
+                                              </div>
+                                            ) : (
+                                              "—"
+                                            )}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-center whitespace-nowrap">
+                                            {isPaid ? (
+                                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                                Paid
+                                              </span>
+                                            ) : isPendingVerification ? (
+                                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
+                                                <Clock className="w-3.5 h-3.5" />
+                                                Verify Slip
+                                              </span>
+                                            ) : isRejected ? (
+                                              <span
+                                                title={inst.rejectionReason || undefined}
+                                                className="inline-flex px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold"
+                                              >
+                                                Rejected
+                                              </span>
+                                            ) : isOverdue ? (
+                                              <span className="inline-flex px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold">
+                                                Overdue
+                                              </span>
+                                            ) : (
+                                              <span className="inline-flex px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium">
+                                                Pending
+                                              </span>
+                                            )}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                                            {isPendingVerification ? (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  openMemberSlipModal(group.title, m.fullName, m.tokenNumber, inst, true)
+                                                }
+                                                className="text-xs px-3 py-1 rounded-md bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors inline-flex items-center gap-1"
+                                              >
+                                                <Eye className="w-3.5 h-3.5" /> Review Slip
+                                              </button>
+                                            ) : isPaid ? (
+                                              <div className="inline-flex items-center gap-2">
+                                                {inst.hasSlip && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      openMemberSlipModal(group.title, m.fullName, m.tokenNumber, inst, false)
+                                                    }
+                                                    className="text-xs font-semibold text-brand hover:underline"
+                                                  >
+                                                    View Slip
+                                                  </button>
+                                                )}
+                                                <span className="text-xs text-ink-4">
+                                                  {inst.paidAt
+                                                    ? new Date(inst.paidAt).toLocaleDateString("en-GB", {
+                                                        day: "2-digit",
+                                                        month: "short",
+                                                        year: "numeric",
+                                                      })
+                                                    : "Settled"}
+                                                </span>
+                                              </div>
+                                            ) : (
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setSelectedInstallmentId(inst.id);
+                                                  setCashReference(`CASH-M${inst.monthNumber}-${m.tokenNumber}`);
+                                                }}
+                                                className="text-xs px-3 py-1 rounded-md bg-brand text-white font-semibold hover:bg-brand-ink transition-colors"
+                                              >
+                                                Pay Cash
+                                              </button>
+                                            )}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+
+                              {/* Bottom Pagination Footer */}
+                              <div className="px-5 py-3.5 bg-paper/50 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                  {prevMember ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setDuesMemberPage(safeIndex - 1)}
+                                      className="btn btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                                    >
+                                      <ChevronLeft className="w-4 h-4" />
+                                      <span>Prev: #{prevMember.tokenNumber} {prevMember.fullName}</span>
+                                    </button>
+                                  ) : (
+                                    <div />
+                                  )}
+                                </div>
+
+                                <div className="text-xs font-semibold text-ink-3">
+                                  Member {safeIndex + 1} of {sortedMembers.length}
+                                </div>
+
+                                <div>
+                                  {nextMember ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setDuesMemberPage(safeIndex + 1)}
+                                      className="btn btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                                    >
+                                      <span>Next: #{nextMember.tokenNumber} {nextMember.fullName}</span>
+                                      <ChevronRight className="w-4 h-4" />
+                                    </button>
+                                  ) : (
+                                    <div />
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
 
                   {/* Tab 3: Dispatch History */}
                   {activeTab === "HISTORY" && (
-                    <div className="bg-white rounded-2xl border border-line p-5 shadow-xs">
+                    <div className="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
                       {draws.length === 0 ? (
                         <div className="py-12 text-center text-sm text-ink-4">
                           No product reward orders have been dispatched yet.
                         </div>
                       ) : (
-                        <div className="space-y-3">
-                          {draws.map((d) => (
-                            <div key={d.id} className="p-4 rounded-xl border border-line bg-paper/40 flex justify-between items-center text-sm">
-                              <div>
-                                <div className="font-bold text-ink mb-0.5">
-                                  Month {d.monthNumber} Product Dispatched
-                                </div>
-                                <div className="text-xs text-ink-3">
-                                  Recipient: <strong>{d.winnerName}</strong> (Turn #{d.winnerToken}) &bull; Order #{d.orderNumber || "Pending"}
-                                </div>
-                              </div>
-                              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Delivered
-                              </span>
-                            </div>
-                          ))}
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-sm">
+                            <thead>
+                              <tr className="border-b border-line bg-paper/70 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+                                <th className="py-3 px-4">Month</th>
+                                <th className="py-3 px-4">Turn #</th>
+                                <th className="py-3 px-4">Recipient</th>
+                                <th className="py-3 px-4">Order #</th>
+                                <th className="py-3 px-4 text-right">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-line">
+                              {draws.map((d) => (
+                                <tr key={d.id} className="hover:bg-paper/40">
+                                  <td className="py-3 px-4 font-bold text-ink whitespace-nowrap">Month {d.monthNumber}</td>
+                                  <td className="py-3 px-4 font-mono text-xs text-ink-2 whitespace-nowrap">#{d.winnerToken}</td>
+                                  <td className="py-3 px-4 font-semibold text-ink">{d.winnerName}</td>
+                                  <td className="py-3 px-4 font-mono text-xs text-ink-3 whitespace-nowrap">
+                                    {d.orderNumber || "Pending"}
+                                  </td>
+                                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      {d.orderStatus === "FAILED" ? "Retry Needed" : "Dispatched"}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
                       )}
                     </div>
@@ -799,6 +1283,14 @@ export default function AdminSeetuPage() {
           </div>
         </div>
       )}
+
+      <SlipPreviewModal
+        target={reviewSlipTarget}
+        onClose={() => setReviewSlipTarget(null)}
+        onApprove={handleApproveSlip}
+        onReject={handleRejectSlip}
+        busy={slipActionBusy}
+      />
     </div>
   );
 }

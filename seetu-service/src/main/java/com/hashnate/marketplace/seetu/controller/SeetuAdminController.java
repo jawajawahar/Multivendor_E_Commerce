@@ -78,6 +78,35 @@ public class SeetuAdminController {
         return ResponseEntity.ok(ApiResponse.ok(paid, "Cash payment recorded"));
     }
 
+    @GetMapping("/installments/pending-verification")
+    public ResponseEntity<ApiResponse<List<PendingSlipView>>> pendingVerifications(
+            @RequestHeader(value = "X-User-Id", required = false) String userId,
+            @RequestHeader(value = "X-User-Email", required = false) String email,
+            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        return ResponseEntity.ok(ApiResponse.ok(seetuService.listPendingVerifications(Caller.from(userId, email, roles))));
+    }
+
+    @PostMapping("/installments/{id}/approve")
+    public ResponseEntity<ApiResponse<InstallmentView>> approveSlip(
+            @PathVariable("id") Long id,
+            @RequestHeader(value = "X-User-Id", required = false) String userId,
+            @RequestHeader(value = "X-User-Email", required = false) String email,
+            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        InstallmentView approved = seetuService.approveInstallmentSlip(id, Caller.from(userId, email, roles));
+        return ResponseEntity.ok(ApiResponse.ok(approved, "Bank slip approved and Month " + approved.monthNumber() + " marked as paid"));
+    }
+
+    @PostMapping("/installments/{id}/reject")
+    public ResponseEntity<ApiResponse<InstallmentView>> rejectSlip(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody RejectSlipRequest request,
+            @RequestHeader(value = "X-User-Id", required = false) String userId,
+            @RequestHeader(value = "X-User-Email", required = false) String email,
+            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        InstallmentView rejected = seetuService.rejectInstallmentSlip(id, request.reason(), Caller.from(userId, email, roles));
+        return ResponseEntity.ok(ApiResponse.ok(rejected, "Payment slip rejected"));
+    }
+
     @PostMapping("/draws/{id}/retry-order")
     public ResponseEntity<ApiResponse<DrawView>> retryOrder(
             @PathVariable("id") Long id,

@@ -23,4 +23,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT u.vendorId FROM User u WHERE u.id = :userId")
     Optional<Long> findVendorIdByUserId(@Param("userId") Long userId);
+
+    @EntityGraph(attributePaths = {"roles"})
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r = com.hashnate.marketplace.common.enums.UserRole.ROLE_CUSTOMER ORDER BY u.createdAt DESC")
+    java.util.List<User> findAllCustomers();
+
+    @EntityGraph(attributePaths = {"roles"})
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE r IN (com.hashnate.marketplace.common.enums.UserRole.ROLE_ADMIN, com.hashnate.marketplace.common.enums.UserRole.ROLE_FINANCE, com.hashnate.marketplace.common.enums.UserRole.ROLE_SUPPORT_OPS) ORDER BY u.createdAt DESC")
+    java.util.List<User> findAllStaff();
 }

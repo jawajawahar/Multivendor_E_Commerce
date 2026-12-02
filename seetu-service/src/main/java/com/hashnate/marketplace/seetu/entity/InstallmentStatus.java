@@ -2,5 +2,7 @@ package com.hashnate.marketplace.seetu.entity;
 
 public enum InstallmentStatus {
     PENDING,
-    PAID
+    PENDING_VERIFICATION,
+    PAID,
+    REJECTED
 }

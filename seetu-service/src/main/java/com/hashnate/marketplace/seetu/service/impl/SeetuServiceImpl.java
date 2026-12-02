@@ -22,7 +22,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
@@ -197,19 +199,118 @@ public class SeetuServiceImpl implements SeetuService {
                 .toList();
     }
 
+    private static final long MAX_SLIP_BYTES = 5 * 1024 * 1024L;
+    private static final Set<String> ALLOWED_SLIP_TYPES = Set.of(
+            "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "application/pdf"
+    );
+
     @Override
     @Transactional
     public InstallmentView payOnline(Long installmentId, Caller caller) {
+        throw new MarketplaceException(
+                "Please upload your bank transfer slip for admin verification before this installment is marked paid.",
+                "BANK_SLIP_REQUIRED");
+    }
+
+    @Override
+    @Transactional
+    public InstallmentView submitBankSlip(Long installmentId, String bankName, String reference, LocalDate depositDate,
+                                          String notes, MultipartFile slip, Caller caller) {
         SeetuInstallment installment = findInstallment(installmentId);
         SeetuMember member = memberRepository.findById(installment.getMemberId())
                 .orElseThrow(() -> new ResourceNotFoundException("Seetu member", installment.getMemberId()));
         if (!member.getUserId().equals(caller.userId())) {
             throw new UnauthorizedException("This installment belongs to another member");
         }
-        // Simulated gateway charge, like the storefront checkout. Swap in a real gateway here.
-        String reference = "SEETU-ONL-" + installment.getGroupId() + "-" + member.getTokenNumber() + "-M"
-                + installment.getMonthNumber() + "-" + System.currentTimeMillis() % 1_000_000;
-        return markPaid(installment, PaymentMethod.ONLINE, reference, caller.userId());
+        if (installment.getStatus() == InstallmentStatus.PAID) {
+            throw new MarketplaceException("This installment is already paid", "SEETU_ALREADY_PAID");
+        }
+        if (installment.getStatus() == InstallmentStatus.PENDING_VERIFICATION) {
+            throw new MarketplaceException(
+                    "Your bank slip is already submitted and awaiting admin verification",
+                    "SEETU_ALREADY_SUBMITTED");
+        }
+
+        SeetuGroup group = findGroup(installment.getGroupId());
+        if (group.getStatus() == SeetuGroupStatus.ENROLLING) {
+            throw new MarketplaceException("Payments open once every slot is filled", "SEETU_NOT_STARTED");
+        }
+        if (group.getStatus() == SeetuGroupStatus.CANCELLED) {
+            throw new MarketplaceException("This seetu was cancelled", "SEETU_CANCELLED");
+        }
+
+        boolean earlierNotSubmitted = installmentRepository
+                .findByMemberIdOrderByMonthNumberAsc(installment.getMemberId()).stream()
+                .anyMatch(i -> i.getMonthNumber() < installment.getMonthNumber()
+                        && i.getStatus() != InstallmentStatus.PAID
+                        && i.getStatus() != InstallmentStatus.PENDING_VERIFICATION);
+        if (earlierNotSubmitted) {
+            throw new MarketplaceException("Pay the earlier months first", "SEETU_EARLIER_UNPAID");
+        }
+
+        if (bankName == null || bankName.isBlank()) {
+            throw new MarketplaceException("Please specify the bank you paid through", "BANK_NAME_REQUIRED");
+        }
+        if (reference == null || reference.isBlank()) {
+            throw new MarketplaceException("Please enter the bank slip or transaction reference number", "REFERENCE_REQUIRED");
+        }
+        if (slip == null || slip.isEmpty()) {
+            throw new MarketplaceException("Please attach your bank payment slip image or PDF", "SLIP_REQUIRED");
+        }
+        if (slip.getSize() > MAX_SLIP_BYTES) {
+            throw new MarketplaceException("Bank slip file must be 5 MB or smaller", "SLIP_TOO_LARGE");
+        }
+
+        String contentType = slip.getContentType() != null ? slip.getContentType().toLowerCase(Locale.ROOT) : "";
+        if (!ALLOWED_SLIP_TYPES.contains(contentType)) {
+            throw new MarketplaceException(
+                    "Unsupported slip file type. Upload a JPG, PNG, WEBP, or PDF receipt.",
+                    "INVALID_SLIP_TYPE");
+        }
+
+        byte[] bytes;
+        try {
+            bytes = slip.getBytes();
+        } catch (IOException e) {
+            throw new MarketplaceException("Could not read uploaded bank slip file", "SLIP_READ_FAILED");
+        }
+
+        String cleanFilename = slip.getOriginalFilename() != null
+                ? slip.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_")
+                : ("slip-m" + installment.getMonthNumber());
+        if (cleanFilename.length() > 250) {
+            cleanFilename = cleanFilename.substring(cleanFilename.length() - 250);
+        }
+
+        installment.setStatus(InstallmentStatus.PENDING_VERIFICATION);
+        installment.setPaymentMethod(PaymentMethod.BANK_TRANSFER);
+        installment.setBankName(bankName.trim());
+        installment.setPaymentReference(reference.trim());
+        installment.setDepositDate(depositDate != null ? depositDate : LocalDate.now());
+        installment.setPaymentNotes(notes != null && !notes.isBlank() ? notes.trim() : null);
+        installment.setSlipFileName(cleanFilename);
+        installment.setSlipContentType(contentType);
+        installment.setSlipData(bytes);
+        installment.setSubmittedAt(Instant.now());
+        installment.setVerifiedAt(null);
+        installment.setRejectionReason(null);
+
+        return toInstallment(installmentRepository.save(installment));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SlipPayload getInstallmentSlip(Long installmentId, Caller caller) {
+        SeetuInstallment installment = findInstallment(installmentId);
+        SeetuMember member = memberRepository.findById(installment.getMemberId())
+                .orElseThrow(() -> new ResourceNotFoundException("Seetu member", installment.getMemberId()));
+        if (!caller.isStaff() && !member.getUserId().equals(caller.userId())) {
+            throw new UnauthorizedException("You are not authorized to view this payment slip");
+        }
+        if (installment.getSlipData() == null || installment.getSlipData().length == 0) {
+            throw new ResourceNotFoundException("Payment slip", installmentId);
+        }
+        return new SlipPayload(installment.getSlipData(), installment.getSlipContentType(), installment.getSlipFileName());
     }
 
     // ---------------------------------------------------------------- Admins
@@ -309,6 +410,93 @@ public class SeetuServiceImpl implements SeetuService {
                 ? "SEETU-CASH-" + installment.getGroupId() + "-M" + installment.getMonthNumber() + "-" + System.currentTimeMillis() % 1_000_000
                 : reference.trim();
         return markPaid(installment, PaymentMethod.CASH, ref, caller.userId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingSlipView> listPendingVerifications(Caller caller) {
+        caller.requireStaff();
+        List<SeetuInstallment> pending = installmentRepository.findByStatusOrderBySubmittedAtAsc(InstallmentStatus.PENDING_VERIFICATION);
+        if (pending.isEmpty()) return List.of();
+
+        Set<Long> groupIds = pending.stream().map(SeetuInstallment::getGroupId).collect(Collectors.toSet());
+        Set<Long> memberIds = pending.stream().map(SeetuInstallment::getMemberId).collect(Collectors.toSet());
+        Map<Long, SeetuGroup> groups = groupRepository.findAllById(groupIds).stream()
+                .collect(Collectors.toMap(SeetuGroup::getId, g -> g));
+        Map<Long, SeetuMember> members = memberRepository.findAllById(memberIds).stream()
+                .collect(Collectors.toMap(SeetuMember::getId, m -> m));
+
+        return pending.stream().map(i -> {
+            SeetuGroup g = groups.get(i.getGroupId());
+            SeetuMember m = members.get(i.getMemberId());
+            return new PendingSlipView(
+                    i.getId(),
+                    i.getGroupId(),
+                    g != null ? g.getTitle() : ("Seetu #" + i.getGroupId()),
+                    i.getMemberId(),
+                    m != null ? m.getFullName() : "Member",
+                    m != null ? m.getEmail() : null,
+                    m != null ? m.getPhone() : null,
+                    m != null ? m.getTokenNumber() : 0,
+                    i.getMonthNumber(),
+                    i.getAmount(),
+                    i.getDueDate(),
+                    i.getBankName(),
+                    i.getPaymentReference(),
+                    i.getDepositDate(),
+                    i.getPaymentNotes(),
+                    i.getSlipFileName(),
+                    i.getSlipContentType(),
+                    i.getSubmittedAt()
+            );
+        }).toList();
+    }
+
+    @Override
+    @Transactional
+    public InstallmentView approveInstallmentSlip(Long installmentId, Caller caller) {
+        caller.requireStaff();
+        SeetuInstallment installment = findInstallment(installmentId);
+        if (installment.getStatus() != InstallmentStatus.PENDING_VERIFICATION) {
+            throw new MarketplaceException(
+                    "Only installments awaiting verification can be approved",
+                    "SEETU_NOT_PENDING_VERIFICATION");
+        }
+
+        boolean earlierUnpaid = installmentRepository.findByMemberIdOrderByMonthNumberAsc(installment.getMemberId()).stream()
+                .anyMatch(i -> i.getMonthNumber() < installment.getMonthNumber() && i.getStatus() != InstallmentStatus.PAID);
+        if (earlierUnpaid) {
+            throw new MarketplaceException("Approve earlier months first", "SEETU_EARLIER_UNPAID");
+        }
+
+        Instant now = Instant.now();
+        installment.setStatus(InstallmentStatus.PAID);
+        installment.setRecordedByUserId(caller.userId());
+        installment.setVerifiedAt(now);
+        installment.setPaidAt(now);
+        installment.setRejectionReason(null);
+        return toInstallment(installmentRepository.save(installment));
+    }
+
+    @Override
+    @Transactional
+    public InstallmentView rejectInstallmentSlip(Long installmentId, String reason, Caller caller) {
+        caller.requireStaff();
+        SeetuInstallment installment = findInstallment(installmentId);
+        if (installment.getStatus() != InstallmentStatus.PENDING_VERIFICATION) {
+            throw new MarketplaceException(
+                    "Only installments awaiting verification can be rejected",
+                    "SEETU_NOT_PENDING_VERIFICATION");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new MarketplaceException("Rejection reason is required", "REJECTION_REASON_REQUIRED");
+        }
+
+        installment.setStatus(InstallmentStatus.REJECTED);
+        installment.setRejectionReason(reason.trim());
+        installment.setVerifiedAt(Instant.now());
+        installment.setRecordedByUserId(caller.userId());
+        return toInstallment(installmentRepository.save(installment));
     }
 
     @Override
@@ -526,10 +714,20 @@ public class SeetuServiceImpl implements SeetuService {
                 .map(SeetuInstallment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    private static BigDecimal sumRemaining(List<SeetuInstallment> installments) {
+        return installments.stream().filter(i -> i.getStatus() != InstallmentStatus.PAID)
+                .map(SeetuInstallment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private InstallmentView toInstallment(SeetuInstallment i) {
-        boolean overdue = i.getStatus() == InstallmentStatus.PENDING && i.getDueDate() != null && i.getDueDate().isBefore(LocalDate.now());
-        return new InstallmentView(i.getId(), i.getMonthNumber(), i.getAmount(), i.getDueDate(), i.getStatus(),
-                i.getPaymentMethod(), i.getPaymentReference(), i.getPaidAt(), overdue);
+        boolean overdue = (i.getStatus() == InstallmentStatus.PENDING || i.getStatus() == InstallmentStatus.REJECTED)
+                && i.getDueDate() != null && i.getDueDate().isBefore(LocalDate.now());
+        boolean hasSlip = i.getSlipFileName() != null && !i.getSlipFileName().isBlank();
+        return new InstallmentView(
+                i.getId(), i.getMonthNumber(), i.getAmount(), i.getDueDate(), i.getStatus(),
+                i.getPaymentMethod(), i.getPaymentReference(), i.getBankName(), i.getDepositDate(),
+                i.getPaymentNotes(), hasSlip, i.getSlipFileName(), i.getSlipContentType(),
+                i.getSubmittedAt(), i.getVerifiedAt(), i.getRejectionReason(), i.getPaidAt(), overdue);
     }
 
     private MembershipView toMembership(SeetuGroup g, List<SeetuMember> groupMembers, SeetuMember m,
@@ -539,15 +737,16 @@ public class SeetuServiceImpl implements SeetuService {
                 toPublicSummary(g, groupMembers),
                 m.getId(), spun ? m.getTokenNumber() : null, spun, m.getWonMonth(), winningDraw,
                 installments.stream().map(this::toInstallment).toList(),
-                sum(installments, InstallmentStatus.PAID), sum(installments, InstallmentStatus.PENDING),
+                sum(installments, InstallmentStatus.PAID), sumRemaining(installments),
                 g.getStatus() == SeetuGroupStatus.ENROLLING);
     }
 
     private AdminMember toAdminMember(SeetuMember m, List<SeetuInstallment> installments) {
         boolean behind = installments.stream().anyMatch(i ->
-                i.getStatus() == InstallmentStatus.PENDING && i.getDueDate() != null && i.getDueDate().isBefore(LocalDate.now()));
+                (i.getStatus() == InstallmentStatus.PENDING || i.getStatus() == InstallmentStatus.REJECTED)
+                        && i.getDueDate() != null && i.getDueDate().isBefore(LocalDate.now()));
         BigDecimal paid = sum(installments, InstallmentStatus.PAID);
-        BigDecimal remaining = sum(installments, InstallmentStatus.PENDING);
+        BigDecimal remaining = sumRemaining(installments);
         return new AdminMember(m.getId(), m.getUserId(), m.getFullName(), m.getEmail(), m.getPhone(),
                 m.getDeliveryAddress(), m.getBankAccountNumber(), m.getTokenNumber(), m.getTokenRevealedAt() != null,
                 m.getJoinedAt(), m.getWonMonth(), installments.stream().map(this::toInstallment).toList(),

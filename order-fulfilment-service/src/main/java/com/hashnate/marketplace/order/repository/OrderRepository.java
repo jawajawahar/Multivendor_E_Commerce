@@ -24,4 +24,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Page<Order> findByCustomerIdOrderByCreatedAtDesc(Long customerId, Pageable pageable);
 
     Page<Order> findByOverallStatus(OrderStatus status, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT o.customerId, COUNT(o), COALESCE(SUM(o.grandTotal), 0), MAX(o.createdAt), MAX(o.shippingAddress)
+        FROM Order o
+        WHERE o.overallStatus != com.hashnate.marketplace.common.enums.OrderStatus.CANCELLED
+        GROUP BY o.customerId
+    """)
+    java.util.List<Object[]> findCustomerOrderAggregates();
 }

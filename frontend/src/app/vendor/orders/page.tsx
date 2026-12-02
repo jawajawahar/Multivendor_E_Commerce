@@ -3,7 +3,9 @@
 import { useState } from "react";
 import {
   CheckCircle2,
+  Clock,
   FileText,
+  Package,
   Printer,
   Search,
   Tag,
@@ -232,6 +234,19 @@ export default function SellerOrdersPage() {
     }
   };
 
+  const markPacked = async (o: SellerOrder) => {
+    setBusy(o.id);
+    setActionError(null);
+    try {
+      await api.setSubOrderStatus(o.id, "READY_PACKED");
+      await reload();
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -303,11 +318,38 @@ export default function SellerOrdersPage() {
                         )}
                       </td>
                       <td>
-                        <StatusMark tone={SELLER_STAGE[stage].tone}>{SELLER_STAGE[stage].label}</StatusMark>
-                        {o.trackingNumber && (
-                          <p className="text-[12px] text-ink-3 mt-1 font-mono">
-                            {o.carrier}: {o.trackingNumber}
-                          </p>
+                        {o.status === "CONFIRMED" || o.status === "PENDING_PAYMENT" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            Awaiting Admin Route
+                          </span>
+                        ) : o.status === "PROCESSING" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                            <Package className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                            Routed · Prepare & Pack
+                          </span>
+                        ) : o.status === "READY_PACKED" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                            Packed · Ready to Ship
+                          </span>
+                        ) : o.status === "SHIPPED" ? (
+                          <div>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                              <Truck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                              In Transit · {o.carrier || "Courier"}
+                            </span>
+                            {o.trackingNumber && (
+                              <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                AWB: {o.trackingNumber}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            Delivered
+                          </span>
                         )}
                       </td>
                       <td className="text-right whitespace-nowrap">
@@ -330,18 +372,44 @@ export default function SellerOrdersPage() {
                             <Tag className="w-4 h-4" />
                           </button>
 
-                          {stage === "TO_SHIP" && (
-                            <button onClick={() => setDispatching(o)} className="btn btn-sm btn-primary font-bold">
-                              Ship Order
+                          {/* Step 1: When waiting for Admin to route */}
+                          {(o.status === "CONFIRMED" || o.status === "PENDING_PAYMENT") && (
+                            <span className="text-xs text-slate-400 italic px-2 py-1">
+                              Waiting for Admin Route
+                            </span>
+                          )}
+
+                          {/* Step 2: Routed by Admin -> Seller prepares & packs */}
+                          {o.status === "PROCESSING" && (
+                            <button
+                              onClick={() => markPacked(o)}
+                              disabled={busy === o.id}
+                              className="btn btn-sm btn-primary font-bold flex items-center gap-1 text-xs"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {busy === o.id ? "Saving…" : "Mark Packed & Ready"}
                             </button>
                           )}
-                          {stage === "SHIPPED" && (
+
+                          {/* Step 3: Packed -> Seller ships with courier */}
+                          {o.status === "READY_PACKED" && (
+                            <button
+                              onClick={() => setDispatching(o)}
+                              className="btn btn-sm btn-primary font-bold flex items-center gap-1 text-xs"
+                            >
+                              <Truck className="w-3.5 h-3.5" />
+                              Dispatch / Ship
+                            </button>
+                          )}
+
+                          {/* Step 4: In Transit -> Mark Delivered */}
+                          {o.status === "SHIPPED" && (
                             <button
                               onClick={() => markDelivered(o)}
                               disabled={busy === o.id}
-                              className="btn btn-sm btn-secondary font-semibold"
+                              className="btn btn-sm btn-secondary font-semibold text-xs"
                             >
-                              {busy === o.id ? "Saving…" : "Mark Delivered"}
+                              {busy === o.id ? "Saving…" : "Confirm Delivery"}
                             </button>
                           )}
                         </div>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { seetuApi } from "@/lib/seetu-api";
 import { SeetuGroupDetail, JoinSeetuRequest, SpinResult } from "@/lib/seetu-types";
 import { useStore } from "@/lib/store-context";
-import { ArrowLeft, CheckCircle2, ChevronRight, Gift, Lock, ShieldCheck, Sparkles, Trophy, Users } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronRight, Gift, Sparkles, Trophy, Users } from "lucide-react";
 
 export default function SeetuDetailPage() {
   const params = useParams();
@@ -171,7 +171,7 @@ export default function SeetuDetailPage() {
             </div>
 
             {/* Scheme Progress & Rules */}
-            <div className="bg-paper rounded-xl p-4 mb-6">
+            <div className="bg-paper rounded-xl p-4">
               <div className="flex justify-between items-center text-sm font-semibold mb-2">
                 <span className="flex items-center gap-1.5 text-ink">
                   <Users className="w-4 h-4 text-brand" />
@@ -189,22 +189,6 @@ export default function SeetuDetailPage() {
                 Group starts as soon as all {group.totalMembers} slots are reserved. Monthly dispatch occurs on day{" "}
                 {group.drawDayOfMonth} of each cycle.
               </p>
-            </div>
-
-            {/* Trust & Guarantee */}
-            <div className="grid sm:grid-cols-2 gap-3 pt-4 border-t border-line text-xs text-ink-3">
-              <div className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-positive shrink-0 mt-0.5" />
-                <span>
-                  <strong>100% Guaranteed Delivery:</strong> Sourced directly from verified brand vendors.
-                </span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Lock className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                <span>
-                  <strong>Escrow Security:</strong> Funds held securely and released only upon delivery.
-                </span>
-              </div>
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import com.hashnate.marketplace.common.exception.MarketplaceException;
 import com.hashnate.marketplace.common.exception.ResourceNotFoundException;
 import com.hashnate.marketplace.vendor.entity.Vendor;
 import com.hashnate.marketplace.vendor.repository.VendorRepository;
+import com.hashnate.marketplace.vendor.service.VendorEmailService;
 import com.hashnate.marketplace.vendor.service.VendorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,6 +23,7 @@ import java.util.Locale;
 public class VendorServiceImpl implements VendorService {
 
     private final VendorRepository vendorRepository;
+    private final VendorEmailService vendorEmailService;
 
     @Override
     @Transactional
@@ -43,7 +45,9 @@ public class VendorServiceImpl implements VendorService {
                 .build();
 
         Vendor saved = vendorRepository.save(vendor);
-        return mapToDto(saved);
+        VendorDto dto = mapToDto(saved);
+        vendorEmailService.sendNewApplicationNotification(dto);
+        return dto;
     }
 
     @Override
@@ -109,6 +113,54 @@ public class VendorServiceImpl implements VendorService {
         return mapToDto(vendorRepository.save(vendor));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public VendorDto getPlatformStore() {
+        return vendorRepository.findFirstByPlatformOwnedTrue()
+                .map(this::mapToDto)
+                .orElseThrow(() -> new ResourceNotFoundException("Platform Official Store", "platformOwned"));
+    }
+
+    @Override
+    @Transactional
+    public VendorDto ensurePlatformStore(Long ownerUserId, String storeName, String email, String description) {
+        return vendorRepository.findFirstByPlatformOwnedTrue()
+                .map(this::mapToDto)
+                .orElseGet(() -> {
+                    String resolvedName = (storeName != null && !storeName.trim().isEmpty())
+                            ? storeName.trim()
+                            : "Hashnate Official";
+                    String resolvedEmail = (email != null && !email.trim().isEmpty())
+                            ? email.trim().toLowerCase(Locale.ROOT)
+                            : "official@hashnate.com";
+                    String resolvedDesc = (description != null && !description.trim().isEmpty())
+                            ? description.trim()
+                            : "Official direct store operated by Hashnate Marketplace.";
+
+                    String baseSlug = generateSlug(resolvedName);
+                    if (baseSlug.isEmpty()) baseSlug = "hashnate-official";
+                    String slug = baseSlug;
+                    int suffix = 2;
+                    while (vendorRepository.existsByStoreSlug(slug)) {
+                        slug = baseSlug + "-" + suffix++;
+                    }
+
+                    Vendor platformStore = Vendor.builder()
+                            .ownerUserId(ownerUserId != null ? ownerUserId : 1L)
+                            .storeName(resolvedName)
+                            .storeSlug(slug)
+                            .businessEmail(resolvedEmail)
+                            .description(resolvedDesc)
+                            .status(VendorStatus.ACTIVE)
+                            .kycStatus(KycStatus.APPROVED)
+                            .commissionRatePercentage(BigDecimal.ZERO)
+                            .platformOwned(true)
+                            .build();
+
+                    return mapToDto(vendorRepository.save(platformStore));
+                });
+    }
+
     private String generateSlug(String input) {
         return input.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9\\s]", "")
@@ -133,6 +185,7 @@ public class VendorServiceImpl implements VendorService {
                 .averageRating(v.getAverageRating())
                 .totalReviews(v.getTotalReviews())
                 .disputeRate(v.getDisputeRate())
+                .platformOwned(v.isPlatformOwned())
                 .build();
     }
 }

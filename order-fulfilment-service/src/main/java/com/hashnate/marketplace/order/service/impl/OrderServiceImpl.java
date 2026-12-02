@@ -162,6 +162,15 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<OrderDto> getAllOrders() {
+        return orderRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public VendorSubOrderDto getSubOrderById(Long subOrderId) {
         VendorSubOrder subOrder = vendorSubOrderRepository.findWithItemsById(subOrderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor Sub-Order", subOrderId));
@@ -182,10 +191,19 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public VendorSubOrderDto updateSubOrderStatus(Long subOrderId, OrderStatus status, String carrier, String trackingNumber) {
+        return updateSubOrderStatus(subOrderId, status, null, carrier, trackingNumber);
+    }
+
+    @Override
+    @Transactional
+    public VendorSubOrderDto updateSubOrderStatus(Long subOrderId, OrderStatus status, Long vendorId, String carrier, String trackingNumber) {
         VendorSubOrder subOrder = vendorSubOrderRepository.findWithItemsById(subOrderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor Sub-Order", subOrderId));
 
         subOrder.setStatus(status);
+        if (vendorId != null) {
+            subOrder.setVendorId(vendorId);
+        }
         if (carrier != null && !carrier.isEmpty()) {
             subOrder.setCarrierName(carrier);
         }

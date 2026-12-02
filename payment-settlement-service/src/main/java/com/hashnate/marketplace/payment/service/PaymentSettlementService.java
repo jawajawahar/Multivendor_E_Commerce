@@ -13,6 +13,7 @@ import java.util.List;
 public interface PaymentSettlementService {
     PaymentResponseDto processPayment(PaymentRequestDto request);
     PaymentResponseDto getPaymentByOrderId(Long orderId);
+    List<PaymentResponseDto> getAllPayments();
 
     // Financial Ledger & Accounting
     void recordLedgerEntry(Long vendorId, Long orderId, Long subOrderId, String entryType, BigDecimal amount, String notes);
@@ -23,4 +24,5 @@ public interface PaymentSettlementService {
     SettlementDto approveSettlement(Long settlementId);
     SettlementDto markSettlementPaid(Long settlementId, String bankReference);
     Page<SettlementDto> getVendorSettlements(Long vendorId, Pageable pageable);
+    List<SettlementDto> getAllSettlements();
 }

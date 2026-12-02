@@ -27,4 +27,21 @@ public interface VendorSubOrderRepository extends JpaRepository<VendorSubOrder, 
     Page<VendorSubOrder> findByVendorIdAndStatusOrderByCreatedAtDesc(Long vendorId, OrderStatus status, Pageable pageable);
 
     List<VendorSubOrder> findByOrderId(Long orderId);
+
+    /**
+     * Check if a customer has a DELIVERED sub-order containing a specific product.
+     * Used to gate review submission to verified buyers only.
+     */
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT COUNT(s) > 0
+        FROM VendorSubOrder s
+        JOIN s.order o
+        JOIN s.items i
+        WHERE o.customerId = :customerId
+          AND i.productId = :productId
+          AND s.status IN (com.hashnate.marketplace.common.enums.OrderStatus.DELIVERED, com.hashnate.marketplace.common.enums.OrderStatus.COMPLETED)
+    """)
+    boolean existsDeliveredPurchaseByCustomerAndProduct(
+            @org.springframework.data.repository.query.Param("customerId") Long customerId,
+            @org.springframework.data.repository.query.Param("productId") Long productId);
 }

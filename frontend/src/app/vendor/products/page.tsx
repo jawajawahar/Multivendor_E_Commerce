@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Download, Edit3, ExternalLink, Eye, EyeOff, FileSpreadsheet, LayoutGrid, List, Package, Plus, RotateCcw, Search, UploadCloud } from "lucide-react";
+import { Download, Edit3, ExternalLink, Eye, EyeOff, FileSpreadsheet, LayoutGrid, List, Package, Plus, RotateCcw, Search, Trash2, UploadCloud } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useSeller } from "@/lib/console-state";
 import { PRODUCT_STATUS } from "@/lib/labels";
@@ -17,7 +17,7 @@ import { StatusMark } from "@/components/ui/StatusMark";
 
 const BLANK = {
   name: "",
-  categoryId: "1",
+  categoryId: "",
   sku: "",
   price: "",
   compareAtPrice: "",
@@ -26,43 +26,37 @@ const BLANK = {
   description: "",
 };
 
-const FALLBACK_CATEGORIES = [
-  { id: 1, name: "Smartphones" },
-  { id: 4, name: "Cameras & Optics" },
-  { id: 5, name: "Electronic Accessories" },
-  { id: 6, name: "Smartphones & Tablets" },
-  { id: 7, name: "Audio & Headphones" },
-  { id: 8, name: "Gaming & Consoles" },
-  { id: 9, name: "Watches & Wearables" },
-];
-
 function AddProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (p: Product) => void }) {
   const { store, categories: sellerCategories, reload } = useSeller();
   const [f, setF] = useState(BLANK);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [availableCategories, setAvailableCategories] = useState(
-    sellerCategories && sellerCategories.length > 0 ? sellerCategories : FALLBACK_CATEGORIES
-  );
+  const [availableCategories, setAvailableCategories] = useState<typeof sellerCategories>(sellerCategories ?? []);
+  const [loadingCats, setLoadingCats] = useState(false);
 
   useEffect(() => {
     if (open) {
+      setError(null);
+      setLoadingCats(true);
       api.categories()
         .then((cats) => {
-          if (cats && cats.length > 0) {
-            setAvailableCategories(cats);
-            setF((prev) => ({ ...prev, categoryId: prev.categoryId || String(cats[0].id) }));
-          } else {
-            setAvailableCategories(FALLBACK_CATEGORIES);
-            setF((prev) => ({ ...prev, categoryId: prev.categoryId || String(FALLBACK_CATEGORIES[0].id) }));
+          const list = cats ?? [];
+          setAvailableCategories(list);
+          setF((prev) => {
+            const valid = list.some((c) => String(c.id) === prev.categoryId);
+            return { ...prev, categoryId: valid ? prev.categoryId : (list[0] ? String(list[0].id) : "") };
+          });
+        })
+        .catch((err) => {
+          const fallback = sellerCategories ?? [];
+          setAvailableCategories(fallback);
+          if (fallback.length === 0) {
+            setError(errorMessage(err));
           }
         })
-        .catch(() => {
-          setAvailableCategories(FALLBACK_CATEGORIES);
-          setF((prev) => ({ ...prev, categoryId: prev.categoryId || String(FALLBACK_CATEGORIES[0].id) }));
-        });
-      setError(null);
+        .finally(() => setLoadingCats(false));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const set = (k: keyof typeof BLANK) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -71,6 +65,10 @@ function AddProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!store) return;
+    if (!f.categoryId) {
+      setError("Please select an active category before submitting.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -107,7 +105,12 @@ function AddProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: 
       footer={
         <>
           <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
-          <button form="add-product" type="submit" disabled={saving} className="btn btn-primary">
+          <button
+            form="add-product"
+            type="submit"
+            disabled={saving || loadingCats || availableCategories.length === 0 || !f.categoryId}
+            className="btn btn-primary"
+          >
             {saving ? "Submitting…" : "Submit for approval"}
           </button>
         </>
@@ -123,10 +126,15 @@ function AddProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: 
           <select
             id="pc"
             required
+            disabled={loadingCats || availableCategories.length === 0}
             value={f.categoryId}
             onChange={set("categoryId")}
             className="input font-semibold text-ink bg-white cursor-pointer"
           >
+            {loadingCats && <option value="">Loading categories…</option>}
+            {!loadingCats && availableCategories.length === 0 && (
+              <option value="">No active categories available (contact admin)</option>
+            )}
             {availableCategories.map((c) => (
               <option key={c.id} value={String(c.id)} className="bg-white text-ink font-medium py-1">
                 {c.name}
@@ -180,7 +188,7 @@ function EditProductDialog({
 }) {
   const { store, categories: sellerCategories } = useSeller();
   const [name, setName] = useState(product?.name || "");
-  const [categoryId, setCategoryId] = useState(String(product?.categoryId || "1"));
+  const [categoryId, setCategoryId] = useState(product?.categoryId ? String(product.categoryId) : "");
   const [sku, setSku] = useState(product?.sku || "");
   const [price, setPrice] = useState(String(product?.price || ""));
   const [compareAtPrice, setCompareAtPrice] = useState(String(product?.compareAtPrice || ""));
@@ -190,13 +198,12 @@ function EditProductDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const availableCategories =
-    sellerCategories && sellerCategories.length > 0 ? sellerCategories : FALLBACK_CATEGORIES;
+  const availableCategories = sellerCategories ?? [];
 
   useEffect(() => {
     if (product) {
       setName(product.name || "");
-      setCategoryId(String(product.categoryId || "1"));
+      setCategoryId(product.categoryId ? String(product.categoryId) : (availableCategories[0] ? String(availableCategories[0].id) : ""));
       setSku(product.sku || "");
       setPrice(String(product.price || ""));
       setCompareAtPrice(product.compareAtPrice ? String(product.compareAtPrice) : "");
@@ -205,7 +212,7 @@ function EditProductDialog({
       setDescription(product.description || "");
       setError(null);
     }
-  }, [product, currentStock]);
+  }, [product, currentStock, availableCategories]);
 
   if (!product) return null;
 
@@ -365,10 +372,12 @@ function BulkUploadDialog({ open, onClose, onImported }: { open: boolean; onClos
   const [error, setError] = useState<string | null>(null);
 
   const downloadSampleTemplate = () => {
+    const firstCat = categories[0]?.id ?? "";
+    const secondCat = categories[1]?.id ?? firstCat;
     const csvContent =
       "SKU,Name,CategoryId,Price,CompareAtPrice,Stock,ImageUrls,Description\n" +
-      "SKU-SAMPLE-01,Sample 4K Studio Microphone,1,3499,4999,50,https://images.unsplash.com/photo-1590658268037-6bf12165a8df,High clarity studio microphone\n" +
-      "SKU-SAMPLE-02,Sample Wireless Mouse,2,1299,1999,100,https://images.unsplash.com/photo-1527864550417-7fd91fc51a46,Ergonomic 2.4GHz wireless mouse\n";
+      `SKU-SAMPLE-01,Sample 4K Studio Microphone,${firstCat},3499,4999,50,https://images.unsplash.com/photo-1590658268037-6bf12165a8df,High clarity studio microphone\n` +
+      `SKU-SAMPLE-02,Sample Wireless Mouse,${secondCat},1299,1999,100,https://images.unsplash.com/photo-1527864550417-7fd91fc51a46,Ergonomic 2.4GHz wireless mouse\n`;
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -381,19 +390,28 @@ function BulkUploadDialog({ open, onClose, onImported }: { open: boolean; onClos
   const processImport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!store || !csvText.trim()) return;
+    if (!categories || categories.length === 0) {
+      setError("No active categories found in the database. Ask an admin to create categories first.");
+      return;
+    }
     setImporting(true);
     setError(null);
     try {
       const lines = csvText.trim().split("\n");
       const rows = lines.slice(1); // skip header
-      const defaultCatId = categories[0]?.id ?? 1;
+      const validIds = new Set(categories.map((c) => c.id));
+      const defaultCatId = categories[0].id;
 
       for (const row of rows) {
         const parts = row.split(",").map((s) => s.trim().replace(/^"|"$/g, ""));
         if (parts.length >= 4) {
           const sku = parts[0] || `SKU-${Date.now() % 100000}`;
           const name = parts[1] || "Bulk Imported Product";
-          const catId = Number(parts[2]) || defaultCatId;
+          const parsedCat = parts[2] ? Number(parts[2]) : defaultCatId;
+          if (!validIds.has(parsedCat)) {
+            throw new Error(`Invalid CategoryId "${parts[2]}" for SKU ${sku}. Available IDs: ${Array.from(validIds).join(", ")}`);
+          }
+          const catId = parsedCat;
           const price = Number(parts[3]) || 999;
           const compareAtPrice = parts[4] ? Number(parts[4]) : undefined;
           const stockQty = parts[5] ? Number(parts[5]) : 10;
@@ -497,8 +515,9 @@ function ProductThumbnail({
     <img
       src={url}
       alt={name}
+      referrerPolicy="no-referrer"
       onError={() => setError(true)}
-      className={`object-cover ${className}`}
+      className={`object-contain p-1 ${className}`}
     />
   );
 }
@@ -515,6 +534,23 @@ function ProductsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
+
+  const handleDelete = async () => {
+    if (!confirmDelete) return;
+    setBusy(confirmDelete.id);
+    setActionError(null);
+    try {
+      await api.deleteProduct(confirmDelete.id);
+      setNotice(`“${confirmDelete.name}” deleted.`);
+      setConfirmDelete(null);
+      await reload();
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const setStatus = async (p: Product, status: ProductStatus) => {
     setBusy(p.id);
@@ -766,6 +802,16 @@ function ProductsPage() {
                           <span>Resubmit</span>
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(l)}
+                        disabled={busy === l.id}
+                        title="Delete Product"
+                        aria-label="Delete Product"
+                        className="w-8 h-8 rounded-lg border border-line bg-white hover:bg-critical-tint hover:text-critical hover:border-critical/40 text-ink-3 flex items-center justify-center transition-all shadow-2xs"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 </article>
@@ -892,6 +938,16 @@ function ProductsPage() {
                                 <span>Resubmit</span>
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDelete(l)}
+                              disabled={busy === l.id}
+                              title="Delete Product"
+                              aria-label="Delete Product"
+                              className="w-8 h-8 rounded-lg border border-line-strong bg-white hover:bg-critical-tint hover:text-critical hover:border-critical/40 text-ink-3 shadow-2xs flex items-center justify-center transition-all disabled:opacity-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -931,6 +987,30 @@ function ProductsPage() {
           setNotice(`Inventory stock updated successfully.`);
         }}
       />
+
+      {confirmDelete && (
+        <Dialog open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title="Delete Product">
+          <div className="space-y-4">
+            <p className="text-sm text-ink-2">
+              Are you sure you want to permanently delete{" "}
+              <strong className="text-ink">{confirmDelete.name}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="btn btn-secondary text-xs">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={busy === confirmDelete.id}
+                className="btn btn-danger text-xs"
+              >
+                {busy === confirmDelete.id ? "Deleting…" : "Delete Product"}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }

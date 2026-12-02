@@ -28,6 +28,7 @@ export interface Product {
   rating?: number;
   reviewsCount?: number;
   commissionRate?: number;
+  isOfficialStore?: boolean;
   // Not stored by the backend yet; shown when present.
   brand?: string;
   specs?: string[];
@@ -65,6 +66,7 @@ export interface Vendor {
   kycStatus: KycStatus;
   commissionPercent: number;
   statusReason?: string;
+  platformOwned?: boolean;
 }
 
 export type OrderStatus =
@@ -144,6 +146,8 @@ export interface Settlement {
   bankReference?: string;
   periodStart?: string;
   periodEnd?: string;
+  paidAt?: string;
+  createdAt?: string;
 }
 
 export type DisputeStatus =

@@ -3,7 +3,7 @@ import type { Tone } from "@/components/ui/StatusMark";
 import { request } from "./api";
 
 export type SeetuStatus = "ENROLLING" | "ACTIVE" | "COMPLETED" | "CANCELLED";
-export type InstallmentStatus = "PENDING" | "PAID";
+export type InstallmentStatus = "PENDING" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
 export type RewardOrderStatus = "PLACED" | "FAILED";
 
 export interface SeetuGroup {

@@ -31,4 +31,5 @@ public class VendorDto {
     private Double averageRating;
     private Integer totalReviews;
     private Double disputeRate;
+    private boolean platformOwned;
 }

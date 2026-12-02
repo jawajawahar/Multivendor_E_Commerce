@@ -16,11 +16,13 @@ public interface OrderService {
     OrderDto getOrderById(Long orderId);
     OrderDto getOrderByOrderNumber(String orderNumber);
     Page<OrderDto> getCustomerOrders(Long customerId, Pageable pageable);
+    List<OrderDto> getAllOrders();
 
     // Vendor Fulfilment capabilities
     VendorSubOrderDto getSubOrderById(Long subOrderId);
     Page<VendorSubOrderDto> getVendorSubOrders(Long vendorId, OrderStatus status, Pageable pageable);
     VendorSubOrderDto updateSubOrderStatus(Long subOrderId, OrderStatus status, String carrier, String trackingNumber);
+    VendorSubOrderDto updateSubOrderStatus(Long subOrderId, OrderStatus status, Long vendorId, String carrier, String trackingNumber);
 
     record CreateOrderItemRequest(
             Long productId,

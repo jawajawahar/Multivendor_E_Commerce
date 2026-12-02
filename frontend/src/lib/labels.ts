@@ -41,11 +41,35 @@ export const SELLER_STAGE: Record<Stage, Label> = {
   CANCELLED: { tone: "neutral", label: "Cancelled" },
 };
 
+export const ORDER_STATUS_INFO: Record<OrderStatus, { label: string; tone: Tone; badge: string; step: number; desc: string }> = {
+  PENDING_PAYMENT: { label: "Payment Pending", tone: "warning", badge: "Awaiting Payment", step: 0, desc: "Customer is completing checkout payment" },
+  CONFIRMED: { label: "To Route", tone: "warning", badge: "Awaiting Admin Route", step: 1, desc: "Order placed. Admin must route to seller store" },
+  PROCESSING: { label: "Seller Packing", tone: "info", badge: "Seller Preparing", step: 2, desc: "Routed to seller. Store is preparing items" },
+  READY_PACKED: { label: "Ready to Ship", tone: "info", badge: "Packed & Ready", step: 3, desc: "Package packed. Ready for courier pickup" },
+  SHIPPED: { label: "In Transit", tone: "info", badge: "Dispatched", step: 4, desc: "Picked up by courier and on the way" },
+  DELIVERED: { label: "Delivered", tone: "positive", badge: "Delivered", step: 5, desc: "Package handed over to customer" },
+  COMPLETED: { label: "Completed", tone: "positive", badge: "Completed", step: 5, desc: "Order fulfilled and closed" },
+  CANCELLED: { label: "Cancelled", tone: "neutral", badge: "Cancelled", step: 0, desc: "Order was cancelled" },
+  RETURN_REFUNDED: { label: "Refunded", tone: "critical", badge: "Refunded", step: 0, desc: "Customer returned and refunded" },
+};
+
 export const SHOPPER_STAGE: Record<Stage, Label> = {
   TO_SHIP: { tone: "warning", label: "Seller is packing" },
   SHIPPED: { tone: "info", label: "On the way" },
   DELIVERED: { tone: "positive", label: "Delivered" },
   CANCELLED: { tone: "neutral", label: "Cancelled" },
+};
+
+export const SHOPPER_STATUS_LABEL: Record<OrderStatus, { label: string; tone: Tone }> = {
+  PENDING_PAYMENT: { label: "Awaiting Payment", tone: "warning" },
+  CONFIRMED: { label: "Order Placed · Awaiting Store Route", tone: "warning" },
+  PROCESSING: { label: "Seller is Preparing & Packing", tone: "info" },
+  READY_PACKED: { label: "Packed · Awaiting Courier Pickup", tone: "info" },
+  SHIPPED: { label: "On the way · In Transit", tone: "info" },
+  DELIVERED: { label: "Delivered", tone: "positive" },
+  COMPLETED: { label: "Delivered", tone: "positive" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  RETURN_REFUNDED: { label: "Refunded", tone: "critical" },
 };
 
 export const SETTLEMENT_STATUS: Record<SettlementStatus, Label> = {
@@ -80,4 +104,10 @@ export const DISPUTE_TYPE_LABEL: Record<string, string> = {
   DELIVERY_DELAY: "Late delivery",
 };
 
-export const CARRIERS = ["BlueDart Express", "Delhivery", "DTDC Logistics", "FedEx Express"];
+export const CARRIERS = [
+  "Koombiyo Delivery LK",
+  "Domex Express Logistics",
+  "PromptX Express Courier",
+  "Pronto Lanka Express",
+  "PickMe Flash Hyperlocal",
+];

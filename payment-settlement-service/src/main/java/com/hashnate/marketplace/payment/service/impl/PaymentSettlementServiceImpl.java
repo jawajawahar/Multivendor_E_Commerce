@@ -62,6 +62,15 @@ public class PaymentSettlementServiceImpl implements PaymentSettlementService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<PaymentResponseDto> getAllPayments() {
+        return paymentRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "processedAt"))
+                .stream()
+                .map(this::mapToPaymentDto)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public void recordLedgerEntry(Long vendorId, Long orderId, Long subOrderId, String entryType, BigDecimal amount, String notes) {
         FinancialLedgerEntry entry = FinancialLedgerEntry.builder()
@@ -134,6 +143,15 @@ public class PaymentSettlementServiceImpl implements PaymentSettlementService {
     public Page<SettlementDto> getVendorSettlements(Long vendorId, Pageable pageable) {
         return settlementRepository.findByVendorIdOrderByPeriodEndDesc(vendorId, pageable)
                 .map(this::mapToSettlementDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SettlementDto> getAllSettlements() {
+        return settlementRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(this::mapToSettlementDto)
+                .toList();
     }
 
     private PaymentResponseDto mapToPaymentDto(PaymentTransaction p) {

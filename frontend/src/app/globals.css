@@ -100,4 +100,122 @@
   .data-table tbody tr:last-child td {
     @apply border-b-0;
   }
+
+  /* Admin Console Reference Theme: Deep Cobalt Navy + Royal Azure + Cool Ice Canvas */
+  .admin-theme .t-page,
+  .admin-theme .t-section {
+    color: #0D2459;
+  }
+  .admin-theme .t-lead {
+    color: #526586;
+  }
+  .admin-theme .card {
+    background-color: #FFFFFF;
+    border-color: #E4ECF7;
+    border-radius: 0.875rem;
+    box-shadow: 0 2px 12px rgba(13, 43, 114, 0.045);
+  }
+  .admin-theme .btn-primary,
+  .admin-theme .btn-dark {
+    background-color: #1B6CF2;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(27, 108, 242, 0.22);
+  }
+  .admin-theme .btn-primary:hover,
+  .admin-theme .btn-dark:hover {
+    background-color: #1558C9;
+  }
+  .admin-theme .btn-secondary {
+    background-color: #FFFFFF;
+    color: #0D2459;
+    border-color: #DCE6F5;
+  }
+  .admin-theme .btn-secondary:hover {
+    background-color: #F2F6FD;
+    border-color: #BDD0EE;
+  }
+  .admin-theme .input {
+    border-color: #DCE6F5;
+    color: #0D2459;
+  }
+  .admin-theme .input:focus {
+    border-color: #1B6CF2;
+    box-shadow: 0 0 0 3px rgba(27, 108, 242, 0.14);
+  }
+  .admin-theme .data-table thead {
+    background-color: #F7FAFE;
+    border-bottom-color: #E4ECF7;
+  }
+  .admin-theme .data-table th {
+    color: #64748B;
+  }
+  .admin-theme .data-table td {
+    border-bottom-color: #EEF3FA;
+    color: #1E293B;
+  }
+  .admin-theme .data-table tbody tr:hover {
+    background-color: #EFF7FF;
+  }
+
+  /* Stat tiles & KPI cards in admin */
+  .admin-theme .stat-tile {
+    background-color: #FFFFFF;
+    border-color: #E4ECF7;
+    box-shadow: 0 2px 10px rgba(13, 43, 114, 0.04);
+  }
+
+  /* Ghost button in admin */
+  .admin-theme .btn-ghost {
+    color: #526586;
+  }
+  .admin-theme .btn-ghost:hover {
+    background-color: #EEF3FA;
+    color: #0D2459;
+  }
+
+  /* Page header background strip */
+  .admin-theme .page-header-strip {
+    background: linear-gradient(135deg, #EAF2FF 0%, #F4F7FC 100%);
+    border-bottom-color: #DCE6F5;
+  }
+
+  /* Tab bar active */
+  .admin-theme .tab-active {
+    border-color: #1B6CF2;
+    color: #1B6CF2;
+  }
+
+  /* Search input override */
+  .admin-theme input[type="search"],
+  .admin-theme input[type="text"],
+  .admin-theme textarea,
+  .admin-theme select {
+    border-color: #DCE6F5;
+    color: #0D2459;
+  }
+  .admin-theme input[type="search"]:focus,
+  .admin-theme input[type="text"]:focus,
+  .admin-theme textarea:focus,
+  .admin-theme select:focus {
+    border-color: #1B6CF2;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(27, 108, 242, 0.12);
+  }
+
+  /* Status badge chips */
+  .admin-theme .badge-pending {
+    background-color: #FFF7ED;
+    color: #C2410C;
+    border-color: #FED7AA;
+  }
+  .admin-theme .badge-active {
+    background-color: #ECFDF5;
+    color: #065F46;
+    border-color: #A7F3D0;
+  }
+  .admin-theme .badge-info {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #BFDBFE;
+  }
 }

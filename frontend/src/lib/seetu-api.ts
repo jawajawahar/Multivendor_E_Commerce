@@ -4,6 +4,7 @@ import {
   CreateSeetuGroupRequest,
   JoinSeetuRequest,
   MembershipView,
+  PendingSlipView,
   SeetuDrawView,
   SeetuGroupDetail,
   SeetuGroupSummary,
@@ -58,6 +59,53 @@ export const seetuApi = {
     return unwrap<InstallmentView>(res);
   },
 
+  async submitBankSlip(
+    installmentId: number,
+    payload: { bankName: string; reference: string; depositDate?: string; notes?: string; slip: File }
+  ): Promise<InstallmentView> {
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem("jwt");
+    } catch {}
+
+    const fd = new FormData();
+    fd.append("bankName", payload.bankName);
+    fd.append("reference", payload.reference);
+    if (payload.depositDate) fd.append("depositDate", payload.depositDate);
+    if (payload.notes) fd.append("notes", payload.notes);
+    fd.append("slip", payload.slip);
+
+    const res = await fetch(`/api/v1/seetu/installments/${installmentId}/submit-slip`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd,
+    });
+    const text = await res.text();
+    let json: any = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {}
+    if (!res.ok) {
+      throw new Error(json?.message?.replace(/^Internal Server Error:\s*/, "") || `Failed to submit slip (${res.status})`);
+    }
+    return unwrap<InstallmentView>(json);
+  },
+
+  async fetchSlipBlobUrl(installmentId: number): Promise<{ url: string; contentType: string }> {
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem("jwt");
+    } catch {}
+    const res = await fetch(`/api/v1/seetu/installments/${installmentId}/slip`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new Error(`Could not load payment slip (${res.status})`);
+    }
+    const blob = await res.blob();
+    return { url: URL.createObjectURL(blob), contentType: blob.type || res.headers.get("content-type") || "" };
+  },
+
   // Admin Endpoints
   async listAdminGroups(): Promise<SeetuGroupSummary[]> {
     const res = await request<any>("GET", "/api/v1/seetu/admin/groups");
@@ -90,6 +138,21 @@ export const seetuApi = {
       `/api/v1/seetu/admin/installments/${installmentId}/record-cash`,
       { reference }
     );
+    return unwrap<InstallmentView>(res);
+  },
+
+  async getPendingVerifications(): Promise<PendingSlipView[]> {
+    const res = await request<any>("GET", "/api/v1/seetu/admin/installments/pending-verification");
+    return unwrap<PendingSlipView[]>(res);
+  },
+
+  async approveSlip(installmentId: number): Promise<InstallmentView> {
+    const res = await request<any>("POST", `/api/v1/seetu/admin/installments/${installmentId}/approve`);
+    return unwrap<InstallmentView>(res);
+  },
+
+  async rejectSlip(installmentId: number, reason: string): Promise<InstallmentView> {
+    const res = await request<any>("POST", `/api/v1/seetu/admin/installments/${installmentId}/reject`, { reason });
     return unwrap<InstallmentView>(res);
   },
 

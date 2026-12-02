@@ -17,10 +17,11 @@ export default function AdminPayoutsPage() {
   const [utr, setUtr] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Delivered sales not yet covered by a statement, per store.
+  // Delivered sales not yet covered by a statement, per third-party seller store.
   const unbilled = useMemo(
     () =>
       stores
+        .filter((v) => !v.platformOwned)
         .map((v) => {
           const delivered = subOrders.filter((o) => o.vendorId === v.id && stageOf(o.status) === "DELIVERED");
           const gross = delivered.reduce((s, o) => s + o.total, 0);

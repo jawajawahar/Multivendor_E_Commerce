@@ -43,6 +43,30 @@ public class VendorController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(created, "Vendor application submitted successfully"));
     }
 
+    @Data
+    public static class PlatformStoreRequest {
+        private String storeName;
+        private String email;
+        private String description;
+    }
+
+    @GetMapping("/platform-store")
+    public ResponseEntity<ApiResponse<VendorDto>> getPlatformStore() {
+        return ResponseEntity.ok(ApiResponse.ok(vendorService.getPlatformStore()));
+    }
+
+    @PostMapping("/platform-store/ensure")
+    public ResponseEntity<ApiResponse<VendorDto>> ensurePlatformStore(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestHeader(value = "X-User-Email", required = false) String userEmail,
+            @RequestBody(required = false) PlatformStoreRequest request) {
+        String name = request != null ? request.getStoreName() : null;
+        String email = request != null && request.getEmail() != null ? request.getEmail() : userEmail;
+        String desc = request != null ? request.getDescription() : null;
+        VendorDto store = vendorService.ensurePlatformStore(userId != null ? userId : 1L, name, email, desc);
+        return ResponseEntity.ok(ApiResponse.ok(store, "Platform official store ready"));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<VendorDto>> getVendorById(@PathVariable("id") Long id) {
         VendorDto vendor = vendorService.getVendorById(id);

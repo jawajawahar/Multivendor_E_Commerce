@@ -18,6 +18,8 @@ public interface VendorRepository extends JpaRepository<Vendor, Long> {
 
     Optional<Vendor> findByOwnerUserId(Long ownerUserId);
 
+    Optional<Vendor> findFirstByPlatformOwnedTrue();
+
     boolean existsByStoreSlug(String storeSlug);
 
     Page<Vendor> findByStatus(VendorStatus status, Pageable pageable);

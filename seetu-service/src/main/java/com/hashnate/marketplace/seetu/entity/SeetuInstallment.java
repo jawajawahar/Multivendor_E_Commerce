@@ -38,16 +38,40 @@ public class SeetuInstallment {
     private LocalDate dueDate;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 32)
     @Builder.Default
     private InstallmentStatus status = InstallmentStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 20)
+    @Column(length = 32)
     private PaymentMethod paymentMethod;
 
     @Column(length = 80)
     private String paymentReference;
+
+    @Column(length = 120)
+    private String bankName;
+
+    private LocalDate depositDate;
+
+    @Column(length = 500)
+    private String paymentNotes;
+
+    @Column(length = 255)
+    private String slipFileName;
+
+    @Column(length = 100)
+    private String slipContentType;
+
+    @Column(columnDefinition = "BYTEA")
+    private byte[] slipData;
+
+    private Instant submittedAt;
+
+    private Instant verifiedAt;
+
+    @Column(length = 500)
+    private String rejectionReason;
 
     private Long recordedByUserId;
 

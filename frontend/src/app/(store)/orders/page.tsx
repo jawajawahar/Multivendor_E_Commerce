@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertCircle, Check, CreditCard, Landmark, Package, RotateCw, ShieldCheck, Smartphone, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useStore } from "@/lib/store-context";
-import { DISPUTE_STATUS, SHOPPER_STAGE, Stage, stageOf } from "@/lib/labels";
+import { DISPUTE_STATUS, SHOPPER_STAGE, SHOPPER_STATUS_LABEL, Stage, stageOf } from "@/lib/labels";
 import { formatDate, lkr } from "@/lib/format";
 import { Dispute, Order } from "@/lib/types";
 import { StatusMark } from "@/components/ui/StatusMark";
@@ -323,7 +323,9 @@ export default function OrdersPage() {
                               Awaiting Payment
                             </span>
                           ) : (
-                            <StatusMark tone={SHOPPER_STAGE[stage].tone}>{SHOPPER_STAGE[stage].label}</StatusMark>
+                            <StatusMark tone={SHOPPER_STATUS_LABEL[sub.status]?.tone || SHOPPER_STAGE[stage].tone}>
+                              {SHOPPER_STATUS_LABEL[sub.status]?.label || SHOPPER_STAGE[stage].label}
+                            </StatusMark>
                           )}
                         </div>
                       </div>

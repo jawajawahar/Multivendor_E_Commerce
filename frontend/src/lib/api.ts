@@ -100,6 +100,7 @@ const toVendor = (v: any): Vendor => ({
   kycStatus: v.kycStatus,
   commissionPercent: num(v.commissionRatePercentage),
   statusReason: v.statusReason ?? undefined,
+  platformOwned: Boolean(v.platformOwned),
 });
 
 const toLine = (i: any): OrderLine => ({
@@ -158,6 +159,8 @@ const toSettlement = (s: any): Settlement => ({
   bankReference: s.bankReference ?? undefined,
   periodStart: s.periodStart ?? undefined,
   periodEnd: s.periodEnd ?? undefined,
+  paidAt: s.paidAt ?? undefined,
+  createdAt: s.createdAt ?? undefined,
 });
 
 const toDispute = (d: any): Dispute => ({
@@ -185,6 +188,13 @@ export const api = {
 
   // Catalog
   categories: () => request<Category[]>("GET", "/api/v1/categories"),
+  allCategories: () => request<Category[]>("GET", "/api/v1/categories/all"),
+  createCategory: (c: { name: string; description?: string; active?: boolean }) =>
+    request<Category>("POST", "/api/v1/categories", c),
+  updateCategory: (id: number, c: { name: string; description?: string; active?: boolean }) =>
+    request<Category>("PUT", `/api/v1/categories/${id}`, c),
+  setCategoryStatus: (id: number, active: boolean) =>
+    request<Category>("PATCH", `/api/v1/categories/${id}/status?active=${active}`),
   liveProducts: async () => (await request<any[]>("GET", "/api/v1/products/keyset?limit=200")).map(toProduct),
   product: async (id: number) => toProduct(await request<any>("GET", `/api/v1/products/${id}`)),
   autocomplete: async (prefix: string) =>
@@ -205,26 +215,7 @@ export const api = {
       imageUrls?: string[];
       stock?: number;
     }
-  ) => {
-    let res = await fetch(`/api-internal/products/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(p),
-    });
-    if (!res.ok && res.status === 404) {
-      res = await fetch(`/api/vendor/products/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(p),
-      });
-    }
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.message || `Failed to update product (${res.status})`);
-    }
-    const json = await res.json();
-    return json.data;
-  },
+  ) => toProduct(await request<any>("PUT", `/api/v1/products/${id}`, p)),
   setProductStatus: async (id: number, status: ProductStatus, commissionRate?: number) => {
     const query = commissionRate !== undefined
       ? `status=${status}&commissionRate=${commissionRate}`
@@ -233,6 +224,7 @@ export const api = {
   },
   setProductCommission: async (id: number, commissionRate: number) =>
     toProduct(await request<any>("PATCH", `/api/v1/products/${id}/commission?commissionRate=${commissionRate}`)),
+  deleteProduct: (id: number) => request<void>("DELETE", `/api/v1/products/${id}`),
   setStock: (productId: number, vendorId: number, quantity: number) =>
     request("POST", "/api/v1/inventory/update", { productId, vendorId, quantity, lowStockThreshold: 10 }),
   vendorInventory: async (vendorId: number) =>
@@ -246,6 +238,9 @@ export const api = {
   vendorsByStatus: async (status: VendorStatus) => content<any>(await request("GET", `/api/v1/vendors?status=${status}&size=200`)).map(toVendor),
   vendor: async (id: number) => toVendor(await request<any>("GET", `/api/v1/vendors/${id}`)),
   vendorByOwner: async (userId: number) => toVendor(await request<any>("GET", `/api/v1/vendors/owner/${userId}`)),
+  platformStore: async () => toVendor(await request<any>("GET", "/api/v1/vendors/platform-store")),
+  ensurePlatformStore: async (v?: { storeName?: string; email?: string; description?: string }) =>
+    toVendor(await request<any>("POST", "/api/v1/vendors/platform-store/ensure", v ?? {})),
   registerVendor: async (v: { ownerUserId: number; storeName: string; email: string; phone: string; description: string }) =>
     toVendor(await request<any>("POST", "/api/v1/vendors/register", v)),
   setVendorStatus: async (id: number, status: VendorStatus, reason?: string) => {
@@ -260,8 +255,9 @@ export const api = {
   order: async (id: number) => toOrder(await request<any>("GET", `/api/v1/orders/${id}`)),
   customerOrders: async (customerId: number) => content<any>(await request("GET", `/api/v1/orders/customer/${customerId}?page=0&size=50`)).map(toOrder),
   vendorOrders: async (vendorId: number) => content<any>(await request("GET", `/api/v1/orders/vendor/${vendorId}?page=0&size=100`)).map(toSubOrder),
-  setSubOrderStatus: async (id: number, status: string, carrier?: string, trackingNumber?: string) => {
+  setSubOrderStatus: async (id: number, status: string, carrier?: string, trackingNumber?: string, vendorId?: number) => {
     const q = new URLSearchParams({ status });
+    if (vendorId !== undefined) q.append("vendorId", String(vendorId));
     if (carrier) q.append("carrier", carrier);
     if (trackingNumber) q.append("trackingNumber", trackingNumber);
     return toSubOrder(await request<any>("PATCH", `/api/v1/orders/sub-orders/${id}/status?${q}`));
@@ -287,6 +283,58 @@ export const api = {
     toDispute(await request<any>("POST", `/api/v1/disputes/${id}/respond?response=${encodeURIComponent(response)}`)),
   resolveDispute: async (id: number, status: "RESOLVED_BUYER_FAVORED" | "RESOLVED_SELLER_FAVORED", notes: string) =>
     toDispute(await request<any>("POST", `/api/v1/disputes/${id}/resolve?status=${status}&notes=${encodeURIComponent(notes)}`)),
+
+  // Reviews
+  productReviews: async (productId: number, page = 0, size = 10) =>
+    request<any>("GET", `/api/v1/products/${productId}/reviews?page=${page}&size=${size}`),
+  productReviewSummary: async (productId: number) =>
+    request<any>("GET", `/api/v1/products/${productId}/reviews/summary`),
+  productReviewEligibility: async (productId: number, userId: number) =>
+    request<any>("GET", `/api/v1/products/${productId}/reviews/eligibility?userId=${userId}`),
+  addReview: async (productId: number, body: { userId: number; userName: string; rating: number; comment: string }) =>
+    request<any>("POST", `/api/v1/products/${productId}/reviews`, body),
+
+  // Customers & User Management
+  customers: async () => request<any>("GET", "/api/v1/users/customers"),
+  staff: async () => request<any>("GET", "/api/v1/users/staff"),
+  customerOrderMetrics: async () => request<any>("GET", "/api/v1/orders/metrics/customers"),
+  setUserStatus: async (id: number, active: boolean) =>
+    request<any>("PATCH", `/api/v1/users/${id}/status?active=${active}`),
+  setUserRole: async (id: number, role: "ROLE_ADMIN" | "ROLE_FINANCE" | "ROLE_SUPPORT_OPS") =>
+    request<any>("PATCH", `/api/v1/users/${id}/role?role=${role}`),
+  createStaff: async (body: { fullName: string; email: string; phoneNumber: string; password: string; role: "ROLE_ADMIN" | "ROLE_FINANCE" | "ROLE_SUPPORT_OPS" }) =>
+    request<any>("POST", "/api/v1/users/register", {
+      fullName: body.fullName,
+      email: body.email,
+      phoneNumber: body.phoneNumber,
+      password: body.password,
+      roles: [body.role],
+    }),
+
+  // Finance & Platform Ledger
+  allOrders: async () => {
+    const res = await request<any>("GET", "/api/v1/orders/all");
+    const list: any[] = Array.isArray(res) ? res : res?.data || [];
+    return list.map(toOrder);
+  },
+  allPayments: async () => {
+    const res = await request<any>("GET", "/api/v1/payments/all");
+    return (Array.isArray(res) ? res : res?.data || []) as any[];
+  },
+  allSettlements: async () => {
+    const res = await request<any>("GET", "/api/v1/settlements/all");
+    const list: any[] = Array.isArray(res) ? res : res?.data || [];
+    return list.map(toSettlement);
+  },
+
+  // Sri Lanka Shipping & Logistics
+  shippingRules: async () => request<any>("GET", "/api/v1/shipping/rules"),
+  updateShippingRules: async (rules: any) => request<any>("POST", "/api/v1/shipping/rules", rules),
+  bookCourierPickup: async (p: { subOrderId: number; carrierCode?: string; pickupNotes?: string }) =>
+    request<any>("POST", "/api/v1/shipping/book-pickup", p),
+  shippingConsignments: async () => request<any[]>("GET", "/api/v1/shipping/consignments"),
+  sendShippingWebhook: async (p: { trackingNumber: string; milestone: string }) =>
+    request<any>("POST", "/api/v1/shipping/webhook", p),
 };
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");

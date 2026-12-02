@@ -13,4 +13,8 @@ public interface UserService {
     UserDto getUserById(Long userId);
     UserDto getUserByEmail(String email);
     void assignVendorId(Long userId, Long vendorId);
+    java.util.List<UserDto> getAllCustomers();
+    java.util.List<UserDto> getAllStaff();
+    UserDto updateStatus(Long userId, boolean active);
+    UserDto updateRole(Long userId, UserRole role);
 }

@@ -54,6 +54,11 @@ public class SettlementController {
         return ResponseEntity.ok(ApiResponse.ok(settlementService.markSettlementPaid(id, bankRef), "Settlement disbursed"));
     }
 
+    @GetMapping("/all")
+    public ResponseEntity<ApiResponse<List<SettlementDto>>> getAllSettlements() {
+        return ResponseEntity.ok(ApiResponse.ok(settlementService.getAllSettlements()));
+    }
+
     @GetMapping("/vendor/{vendorId}")
     public ResponseEntity<ApiResponse<Page<SettlementDto>>> getVendorSettlements(
             @PathVariable("vendorId") Long vendorId,

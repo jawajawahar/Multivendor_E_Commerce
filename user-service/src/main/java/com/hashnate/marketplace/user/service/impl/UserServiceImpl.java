@@ -110,6 +110,43 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<UserDto> getAllCustomers() {
+        return userRepository.findAllCustomers().stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<UserDto> getAllStaff() {
+        return userRepository.findAllStaff().stream()
+                .map(this::mapToDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public UserDto updateStatus(Long userId, boolean active) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        user.setActive(active);
+        User saved = userRepository.save(user);
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public UserDto updateRole(Long userId, UserRole role) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        user.getRoles().clear();
+        user.getRoles().add(role);
+        User saved = userRepository.save(user);
+        return mapToDto(saved);
+    }
+
     private UserDto mapToDto(User user) {
         return UserDto.builder()
                 .id(user.getId())
@@ -119,6 +156,7 @@ public class UserServiceImpl implements UserService {
                 .active(user.isActive())
                 .roles(user.getRoles())
                 .vendorId(user.getVendorId())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 }

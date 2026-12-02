@@ -10,6 +10,8 @@ import { Order } from "@/lib/types";
 import { groupByVendor } from "@/components/store/CartDrawer";
 import { ActionError } from "@/components/console/ConsoleShell";
 
+import { DEFAULT_PLATFORM_SETTINGS, PlatformSettings } from "@/lib/platform-settings";
+
 const STEPS = ["Delivery", "Payment", "Review"] as const;
 
 const METHODS = [
@@ -39,6 +41,37 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Order | null>(null);
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
+
+  useEffect(() => {
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.data) {
+          const s = j.data as PlatformSettings;
+          setPlatformSettings(s);
+          const allowed = METHODS.filter((m) => {
+            if (m.id === "COD") return s.enableCod;
+            if (m.id === "CARD") return s.enableCard;
+            if (m.id === "NETBANKING") return s.enableBankTransfer;
+            if (m.id === "UPI") return s.enableUpi;
+            return true;
+          });
+          if (allowed.length > 0) {
+            setMethod((cur) => (allowed.some((a) => a.id === cur) ? cur : allowed[0].id));
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const enabledMethods = METHODS.filter((m) => {
+    if (m.id === "COD") return platformSettings.enableCod;
+    if (m.id === "CARD") return platformSettings.enableCard;
+    if (m.id === "NETBANKING") return platformSettings.enableBankTransfer;
+    if (m.id === "UPI") return platformSettings.enableUpi;
+    return true;
+  });
 
   useEffect(() => {
     if (session) {
@@ -451,7 +484,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-3" role="radiogroup">
-                {METHODS.map((m) => {
+                {enabledMethods.map((m) => {
                   const isSelected = method === m.id;
                   return (
                     <div

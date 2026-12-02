@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { seetuApi } from "@/lib/seetu-api";
 import { SeetuGroupSummary } from "@/lib/seetu-types";
-import { ArrowRight, Clock, RefreshCw, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Clock, RefreshCw, Users } from "lucide-react";
 
 export default function SeetuBrowsePage() {
   const [groups, setGroups] = useState<SeetuGroupSummary[]>([]);
@@ -35,11 +35,7 @@ export default function SeetuBrowsePage() {
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8">
       {/* Hero Header */}
       <div className="bg-gradient-to-r from-brand to-brand-ink rounded-2xl p-6 sm:p-10 text-white shadow-lift relative overflow-hidden mb-8">
-        <div className="max-w-2xl relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold uppercase tracking-wider mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
-            Digital Porul Seetu
-          </div>
+        <div className="max-w-2xl mx-auto text-center relative z-10">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Buy Electronics with Zero Interest Group Savings
           </h1>
@@ -47,7 +43,7 @@ export default function SeetuBrowsePage() {
             Join with fellow shoppers, receive your allotted lottery turn number, pay affordable monthly installments, and
             get your authentic product delivered straight to your home when your turn arrives!
           </p>
-          <div className="mt-6 flex flex-wrap gap-4">
+          <div className="mt-6 flex flex-wrap justify-center gap-4">
             <Link
               href="/seetu/mine"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-brand-ink font-semibold text-sm hover:bg-white/90 transition-colors shadow-xs"

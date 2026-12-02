@@ -1,45 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { seetuApi } from "@/lib/seetu-api";
-import { MembershipView } from "@/lib/seetu-types";
+import { InstallmentView, MembershipView } from "@/lib/seetu-types";
 import { useStore } from "@/lib/store-context";
-import { ArrowRight, CheckCircle2, Clock, CreditCard, Gift, Sparkles, Trophy } from "lucide-react";
+import { SlipPreviewModal, SlipReviewTarget } from "@/components/seetu/SlipPreviewModal";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Gift,
+  Trophy,
+  UploadCloud,
+} from "lucide-react";
 
-export default function MySeetuPage() {
+function MySeetuContent() {
   const { session } = useStore();
+  const searchParams = useSearchParams();
+  const submittedMonth = searchParams.get("submitted");
+
   const [memberships, setMemberships] = useState<MembershipView[]>([]);
   const [loading, setLoading] = useState(true);
-  const [payingId, setPayingId] = useState<number | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<SlipReviewTarget | null>(null);
 
   const loadData = () => {
     if (!session) return;
     setLoading(true);
+    setLoadError(null);
     seetuApi
       .getMyMemberships()
       .then((data) => setMemberships(data || []))
-      .catch((err) => console.error(err))
+      .catch((err) => setLoadError(err.message || "Failed to load your Seetu memberships."))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
 
-  const handlePay = async (installmentId: number) => {
-    setPayingId(installmentId);
-    setMessage(null);
-    try {
-      await seetuApi.payInstallmentOnline(installmentId);
-      setMessage("Installment successfully paid!");
-      loadData();
-    } catch (err: any) {
-      alert(err.message || "Failed to process payment");
-    } finally {
-      setPayingId(null);
-    }
+  const openSlipPreview = (groupTitle: string, inst: InstallmentView) => {
+    setPreviewTarget({
+      installmentId: inst.id,
+      title: `${groupTitle} · Month ${inst.monthNumber}`,
+      subtitle: "Submitted Bank Transfer Slip",
+      amount: inst.amount,
+      bankName: inst.bankName,
+      paymentReference: inst.paymentReference,
+      depositDate: inst.depositDate,
+      paymentNotes: inst.paymentNotes,
+      slipFileName: inst.slipFileName,
+      slipContentType: inst.slipContentType,
+      submittedAt: inst.submittedAt,
+      canModerate: false,
+    });
   };
 
   if (!session) {
@@ -59,17 +78,27 @@ export default function MySeetuPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">My Seetu Savings & Turns</h1>
-          <p className="text-sm text-ink-3 mt-1">Track your product delivery turn and pay monthly installments.</p>
+          <p className="text-sm text-ink-3 mt-1">
+            Track your product delivery turn and submit bank payment slips for monthly installments.
+          </p>
         </div>
         <Link href="/seetu" className="btn btn-secondary text-sm">
           Browse More Schemes <ArrowRight className="w-4 h-4 ml-1" />
         </Link>
       </div>
 
-      {message && (
-        <div className="p-4 mb-6 rounded-xl bg-positive/10 border border-positive/20 text-positive text-sm font-semibold flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5" />
-          {message}
+      {submittedMonth && (
+        <div className="p-4 mb-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-semibold flex items-center gap-2.5">
+          <Clock className="w-5 h-5 text-amber-600 shrink-0" />
+          <span>
+            Bank slip submitted for Month {submittedMonth}! Your payment will be marked Paid once an Admin verifies and approves it.
+          </span>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="p-4 mb-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold">
+          {loadError}
         </div>
       )}
 
@@ -93,8 +122,9 @@ export default function MySeetuPage() {
           {memberships.map((m) => {
             const group = m.group;
             const paidCount = m.installments.filter((i) => i.status === "PAID").length;
+            const pendingVerifyCount = m.installments.filter((i) => i.status === "PENDING_VERIFICATION").length;
             const totalCount = m.installments.length;
-            const percentPaid = Math.round((paidCount / totalCount) * 100);
+            const percentPaid = totalCount > 0 ? Math.round((paidCount / totalCount) * 100) : 0;
 
             return (
               <div key={m.memberId} className="bg-white rounded-2xl border border-line p-6 sm:p-8 shadow-xs">
@@ -161,45 +191,118 @@ export default function MySeetuPage() {
                     <span className="text-sm font-bold text-ink">
                       {paidCount} of {totalCount} Months ({percentPaid}%)
                     </span>
+                    {pendingVerifyCount > 0 && (
+                      <span className="block text-xs font-semibold text-amber-700 mt-0.5">
+                        {pendingVerifyCount} awaiting admin verification
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {/* Installments List */}
                 <div>
                   <h4 className="font-bold text-ink text-sm mb-3">Installment Payment Schedule</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {m.installments.map((inst) => (
-                      <div
-                        key={inst.id}
-                        className={`p-3.5 rounded-xl border flex items-center justify-between text-sm ${
-                          inst.status === "PAID"
-                            ? "bg-positive/5 border-positive/20 text-positive"
-                            : "bg-white border-line text-ink"
-                        }`}
-                      >
-                        <div>
-                          <div className="font-bold text-ink text-xs">Month {inst.monthNumber}</div>
-                          <div className="text-xs font-semibold text-brand">
-                            ₹{inst.amount.toLocaleString("en-IN")}
-                          </div>
-                        </div>
+                  {group.status === "ENROLLING" && (
+                    <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2 mb-3">
+                      Payments open once all {group.totalMembers} slots in this Seetu group are filled ({group.enrolledCount}/{group.totalMembers} joined).
+                    </p>
+                  )}
 
-                        {inst.status === "PAID" ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-positive">
-                            <CheckCircle2 className="w-4 h-4" /> Paid
-                          </span>
-                        ) : (
-                          <button
-                            onClick={() => handlePay(inst.id)}
-                            disabled={payingId === inst.id}
-                            className="btn btn-sm bg-brand text-white hover:bg-brand-ink text-xs"
-                          >
-                            <CreditCard className="w-3.5 h-3.5 mr-1" />
-                            {payingId === inst.id ? "Paying..." : "Pay Now"}
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {m.installments.map((inst) => {
+                      const isPaid = inst.status === "PAID";
+                      const isPendingVerification = inst.status === "PENDING_VERIFICATION";
+                      const isRejected = inst.status === "REJECTED";
+
+                      return (
+                        <div
+                          key={inst.id}
+                          className={`p-3.5 rounded-xl border flex flex-col justify-between gap-2.5 text-sm ${
+                            isPaid
+                              ? "bg-positive/5 border-positive/20"
+                              : isPendingVerification
+                              ? "bg-amber-50/60 border-amber-200"
+                              : isRejected
+                              ? "bg-rose-50/60 border-rose-200"
+                              : "bg-white border-line"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <div className="font-bold text-ink text-xs">Month {inst.monthNumber}</div>
+                              <div className="text-xs font-semibold text-brand">
+                                ₹{inst.amount.toLocaleString("en-IN")}
+                              </div>
+                            </div>
+
+                            {isPaid ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-bold text-positive">
+                                <CheckCircle2 className="w-4 h-4" /> Paid
+                              </span>
+                            ) : isPendingVerification ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                                <Clock className="w-3.5 h-3.5" /> Pending Verification
+                              </span>
+                            ) : isRejected ? (
+                              <Link
+                                href={`/seetu/mine/pay/${inst.id}`}
+                                className="btn btn-sm bg-rose-600 text-white hover:bg-rose-700 text-xs inline-flex items-center gap-1"
+                              >
+                                <UploadCloud className="w-3.5 h-3.5" /> Resubmit Slip
+                              </Link>
+                            ) : group.status === "ACTIVE" ? (
+                              <Link
+                                href={`/seetu/mine/pay/${inst.id}`}
+                                className="btn btn-sm bg-brand text-white hover:bg-brand-ink text-xs inline-flex items-center gap-1"
+                              >
+                                <UploadCloud className="w-3.5 h-3.5" /> Pay Now
+                              </Link>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-ink-4">Waiting to Start</span>
+                            )}
+                          </div>
+
+                          {isPendingVerification && (
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-amber-200/70 text-[11px] text-amber-900">
+                              <span className="truncate">
+                                {inst.bankName} · {inst.paymentReference}
+                              </span>
+                              {inst.hasSlip && (
+                                <button
+                                  type="button"
+                                  onClick={() => openSlipPreview(group.title, inst)}
+                                  className="font-bold text-brand hover:underline inline-flex items-center gap-1 shrink-0"
+                                >
+                                  <Eye className="w-3 h-3" /> View Slip
+                                </button>
+                              )}
+                            </div>
+                          )}
+
+                          {isRejected && (
+                            <div className="pt-2 border-t border-rose-200/70 text-[11px] text-rose-800 flex items-start gap-1.5">
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span>{inst.rejectionReason || "Slip rejected — please upload a valid receipt."}</span>
+                            </div>
+                          )}
+
+                          {isPaid && inst.hasSlip && (
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-positive/15 text-[11px] text-ink-3">
+                              <span className="truncate">
+                                {inst.bankName} · {inst.paymentReference}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openSlipPreview(group.title, inst)}
+                                className="font-semibold text-brand hover:underline inline-flex items-center gap-1 shrink-0"
+                              >
+                                <Eye className="w-3 h-3" /> Slip
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -207,6 +310,16 @@ export default function MySeetuPage() {
           })}
         </div>
       )}
+
+      <SlipPreviewModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
     </div>
+  );
+}
+
+export default function MySeetuPage() {
+  return (
+    <Suspense fallback={<div className="max-w-[1320px] mx-auto px-4 py-20 text-center text-ink-3">Loading...</div>}>
+      <MySeetuContent />
+    </Suspense>
   );
 }

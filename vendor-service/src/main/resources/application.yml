@@ -21,6 +21,21 @@ spring:
           batch_size: 25
         order_inserts: true
         order_updates: true
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:25}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+app:
+  mail:
+    from: ${APP_MAIL_FROM:jawajawaharsha@gmail.com}
+    admin-email: ${APP_MAIL_ADMIN:jawajawaharsha@gmail.com}
+    admin-portal-url: ${APP_ADMIN_PORTAL_URL:https://jawa-market.duckdns.org/admin/vendors}
 
 eureka:
   client:

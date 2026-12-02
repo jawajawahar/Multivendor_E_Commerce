@@ -1,21 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { 
-  Ban, 
-  CheckCircle2, 
-  Download, 
-  Eye, 
-  Mail, 
-  MapPin, 
-  Phone, 
-  Search, 
-  ShoppingBag, 
-  UserCheck, 
-  Users 
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Ban,
+  CheckCircle2,
+  Download,
+  Eye,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+  ShoppingBag,
+  UserCheck,
+  Users,
 } from "lucide-react";
-import { lkr, formatDate } from "@/lib/format";
-import { PageHeader, Tabs } from "@/components/console/ConsoleShell";
+import { api, errorMessage } from "@/lib/api";
+import { useAdmin } from "@/lib/console-state";
+import { formatDate, lkr } from "@/lib/format";
+import { ActionError, LoadState, PageHeader, Tabs } from "@/components/console/ConsoleShell";
 import { Dialog } from "@/components/ui/Dialog";
 import { StatusMark } from "@/components/ui/StatusMark";
 
@@ -24,117 +26,96 @@ interface Customer {
   fullName: string;
   email: string;
   phone: string;
-  city: string;
-  state: string;
-  pincode: string;
   address: string;
   totalOrders: number;
   totalSpent: number;
   status: "ACTIVE" | "BLOCKED";
   joinedAt: string;
-  lastOrderAt: string;
+  lastOrderAt?: string;
   complaintsCount: number;
 }
 
-const INITIAL_CUSTOMERS: Customer[] = [
-  {
-    id: 101,
-    fullName: "Karthik Rajan",
-    email: "karthik.rajan@example.com",
-    phone: "+91 98401 23456",
-    city: "Chennai",
-    state: "Tamil Nadu",
-    pincode: "600040",
-    address: "42, Anna Nagar West Extension, Near Metro Station",
-    totalOrders: 6,
-    totalSpent: 48999,
-    status: "ACTIVE",
-    joinedAt: "2026-08-12T10:30:00Z",
-    lastOrderAt: "2026-11-03T15:20:00Z",
-    complaintsCount: 0,
-  },
-  {
-    id: 102,
-    fullName: "Priya Sundaram",
-    email: "priya.s@example.com",
-    phone: "+91 98840 98765",
-    city: "Coimbatore",
-    state: "Tamil Nadu",
-    pincode: "641004",
-    address: "Plot 18, Race Course Road, Avinashi Main Road",
-    totalOrders: 4,
-    totalSpent: 22450,
-    status: "ACTIVE",
-    joinedAt: "2026-09-01T08:15:00Z",
-    lastOrderAt: "2026-11-01T12:00:00Z",
-    complaintsCount: 0,
-  },
-  {
-    id: 103,
-    fullName: "Anand Verma",
-    email: "anand.verma@example.com",
-    phone: "+91 97909 11223",
-    city: "Bengaluru",
-    state: "Karnataka",
-    pincode: "560034",
-    address: "Flat 402, Green Palms, Koramangala 4th Block",
-    totalOrders: 8,
-    totalSpent: 64200,
-    status: "ACTIVE",
-    joinedAt: "2026-07-20T14:40:00Z",
-    lastOrderAt: "2026-11-02T19:30:00Z",
-    complaintsCount: 1,
-  },
-  {
-    id: 104,
-    fullName: "Rajesh Kumar",
-    email: "rajesh.fakebuyer@example.com",
-    phone: "+91 90030 55443",
-    city: "Madurai",
-    state: "Tamil Nadu",
-    pincode: "625020",
-    address: "12, Bypass Road, Ponmeni",
-    totalOrders: 2,
-    totalSpent: 3500,
-    status: "BLOCKED",
-    joinedAt: "2026-10-15T11:00:00Z",
-    lastOrderAt: "2026-10-18T10:00:00Z",
-    complaintsCount: 3,
-  },
-  {
-    id: 105,
-    fullName: "Divya Meenakshi",
-    email: "divya.m@example.com",
-    phone: "+91 94440 67890",
-    city: "Tiruchirappalli",
-    state: "Tamil Nadu",
-    pincode: "620018",
-    address: "7A, Thillai Nagar 11th Cross",
-    totalOrders: 3,
-    totalSpent: 14800,
-    status: "ACTIVE",
-    joinedAt: "2026-10-01T09:20:00Z",
-    lastOrderAt: "2026-10-29T16:45:00Z",
-    complaintsCount: 0,
-  }
-];
-
 export default function AdminCustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);
+  const { disputes } = useAdmin();
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [tab, setTab] = useState<"ALL" | "ACTIVE" | "BLOCKED" | "COMPLAINTS">("ALL");
   const [search, setSearch] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
-  const toggleStatus = (id: number) => {
-    setCustomers((prev) =>
-      prev.map((c) => {
-        if (c.id === id) {
-          const next = c.status === "ACTIVE" ? "BLOCKED" : "ACTIVE";
-          return { ...c, status: next };
-        }
-        return c;
-      })
-    );
+  const loadCustomers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [usersRes, metricsRes] = await Promise.all([
+        api.customers(),
+        api.customerOrderMetrics().catch(() => []),
+      ]);
+
+      const rawUsers: any[] = Array.isArray(usersRes) ? usersRes : usersRes?.data || [];
+      const rawMetrics: any[] = Array.isArray(metricsRes) ? metricsRes : metricsRes?.data || [];
+
+      // Map metrics by customerId
+      const metricsMap = new Map<number, { totalOrders: number; totalSpent: number; lastOrderAt?: string; lastAddress?: string }>();
+      for (const m of rawMetrics) {
+        metricsMap.set(Number(m.customerId), {
+          totalOrders: Number(m.totalOrders || 0),
+          totalSpent: Number(m.totalSpent || 0),
+          lastOrderAt: m.lastOrderAt,
+          lastAddress: m.lastAddress,
+        });
+      }
+
+      const list: Customer[] = rawUsers.map((u) => {
+        const m = metricsMap.get(u.id);
+        const complaints = disputes ? disputes.filter((d) => d.customerId === u.id).length : 0;
+        return {
+          id: u.id,
+          fullName: u.fullName || "Customer",
+          email: u.email,
+          phone: u.phoneNumber || "Not provided",
+          address: m?.lastAddress || "No order delivery address registered yet",
+          totalOrders: m?.totalOrders || 0,
+          totalSpent: m?.totalSpent || 0,
+          status: u.active ? "ACTIVE" : "BLOCKED",
+          joinedAt: u.createdAt || new Date().toISOString(),
+          lastOrderAt: m?.lastOrderAt,
+          complaintsCount: complaints,
+        };
+      });
+
+      setCustomers(list);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [disputes]);
+
+  useEffect(() => {
+    loadCustomers();
+  }, [loadCustomers]);
+
+  const toggleStatus = async (customer: Customer) => {
+    setActionBusy(customer.id);
+    setActionError(null);
+    const newActive = customer.status !== "ACTIVE";
+    try {
+      await api.setUserStatus(customer.id, newActive);
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === customer.id ? { ...c, status: newActive ? "ACTIVE" : "BLOCKED" } : c))
+      );
+      if (selectedCustomer && selectedCustomer.id === customer.id) {
+        setSelectedCustomer((prev) => (prev ? { ...prev, status: newActive ? "ACTIVE" : "BLOCKED" } : null));
+      }
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setActionBusy(null);
+    }
   };
 
   const filtered = useMemo(() => {
@@ -151,24 +132,32 @@ export default function AdminCustomersPage() {
         c.fullName.toLowerCase().includes(q) ||
         c.email.toLowerCase().includes(q) ||
         c.phone.includes(q) ||
-        c.city.toLowerCase().includes(q);
+        c.address.toLowerCase().includes(q);
 
       return matchTab && matchSearch;
     });
   }, [customers, tab, search]);
 
-  const counts = useMemo(() => ({
-    all: customers.length,
-    active: customers.filter((c) => c.status === "ACTIVE").length,
-    blocked: customers.filter((c) => c.status === "BLOCKED").length,
-    complaints: customers.filter((c) => c.complaintsCount > 0).length,
-  }), [customers]);
+  const counts = useMemo(
+    () => ({
+      all: customers.length,
+      active: customers.filter((c) => c.status === "ACTIVE").length,
+      blocked: customers.filter((c) => c.status === "BLOCKED").length,
+      complaints: customers.filter((c) => c.complaintsCount > 0).length,
+    }),
+    [customers]
+  );
 
   const exportCSV = () => {
-    const headers = "Customer ID,Full Name,Email,Phone,City,State,Total Orders,Total Spent (INR),Status,Joined Date\n";
-    const rows = filtered.map((c) => 
-      `${c.id},"${c.fullName}",${c.email},${c.phone},${c.city},${c.state},${c.totalOrders},${c.totalSpent},${c.status},${formatDate(c.joinedAt)}`
-    ).join("\n");
+    const headers = "Customer ID,Full Name,Email,Phone,Total Orders,Total Spent,Status,Joined Date,Delivery Address\n";
+    const rows = filtered
+      .map(
+        (c) =>
+          `${c.id},"${c.fullName}",${c.email},"${c.phone}",${c.totalOrders},${c.totalSpent},${c.status},${formatDate(
+            c.joinedAt
+          )},"${c.address.replace(/"/g, '""')}"`
+      )
+      .join("\n");
     const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -183,7 +172,7 @@ export default function AdminCustomersPage() {
     <>
       <PageHeader
         title="Customer Management"
-        description="View registered buyers, monitor lifetime spend, inspect delivery addresses, and manage account statuses."
+        description="View registered buyers, monitor lifetime spend across all marketplace stores, inspect delivery addresses, and manage account statuses."
         actions={
           <button onClick={exportCSV} className="btn btn-secondary flex items-center gap-2">
             <Download className="w-4 h-4" /> Export CSV
@@ -208,7 +197,7 @@ export default function AdminCustomersPage() {
           <Search className="w-4 h-4 text-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by customer name, email, phone or city…"
+            placeholder="Search by customer name, email, phone or delivery address…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input pl-10"
@@ -216,95 +205,118 @@ export default function AdminCustomersPage() {
         </div>
       </div>
 
+      <div className="mb-4">
+        <ActionError message={actionError} />
+      </div>
+
       {/* Customers Table */}
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[14px]">
-            <thead>
-              <tr className="border-b border-line bg-tile/40 text-[12px] uppercase font-bold text-ink-3 tracking-wider">
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Contact Info</th>
-                <th className="py-3 px-4">Location</th>
-                <th className="py-3 px-4">Orders</th>
-                <th className="py-3 px-4">Lifetime Spend</th>
-                <th className="py-3 px-4">Account Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-ink-3">
-                    No customers found matching your criteria.
-                  </td>
+      <LoadState loading={loading} error={error} onRetry={loadCustomers}>
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[14px]">
+              <thead>
+                <tr className="border-b border-line bg-tile/40 text-[12px] uppercase font-bold text-ink-3 tracking-wider">
+                  <th className="py-3 px-4">Customer</th>
+                  <th className="py-3 px-4">Contact Info</th>
+                  <th className="py-3 px-4">Delivery Address</th>
+                  <th className="py-3 px-4">Orders</th>
+                  <th className="py-3 px-4">Lifetime Spend</th>
+                  <th className="py-3 px-4">Account Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
-              ) : (
-                filtered.map((c) => (
-                  <tr key={c.id} className="hover:bg-paper/50 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3">
-                        <span className="w-9 h-9 rounded-full bg-brand-tint text-brand-ink font-bold flex items-center justify-center text-sm">
-                          {c.fullName.charAt(0)}
-                        </span>
-                        <div>
-                          <p className="font-semibold text-ink">{c.fullName}</p>
-                          <span className="text-[12px] text-ink-3">Member since {formatDate(c.joinedAt)}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-ink-2">
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <Mail className="w-3.5 h-3.5 text-ink-3 shrink-0" />
-                        <span className="truncate max-w-[180px]">{c.email}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-ink-3 mt-1">
-                        <Phone className="w-3.5 h-3.5 text-ink-3 shrink-0" />
-                        <span>{c.phone}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-ink-2 whitespace-nowrap">
-                      {c.city}, {c.state}
-                      <span className="block text-[11px] text-ink-3">{c.pincode}</span>
-                    </td>
-                    <td className="py-3.5 px-4 num font-bold text-ink whitespace-nowrap">
-                      {c.totalOrders} orders
-                    </td>
-                    <td className="py-3.5 px-4 num font-black text-ink whitespace-nowrap">
-                      {lkr(c.totalSpent)}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <StatusMark tone={c.status === "ACTIVE" ? "positive" : "critical"}>
-                        {c.status}
-                      </StatusMark>
-                    </td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => setSelectedCustomer(c)}
-                          className="btn btn-sm btn-ghost p-1.5"
-                          title="View Profile & Address"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => toggleStatus(c.id)}
-                          className={`btn btn-sm ${
-                            c.status === "ACTIVE"
-                              ? "btn-secondary text-negative hover:bg-negative/10"
-                              : "btn-secondary text-positive hover:bg-positive/10"
-                          }`}
-                        >
-                          {c.status === "ACTIVE" ? "Block" : "Activate"}
-                        </button>
-                      </div>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-ink-3">
+                      {customers.length === 0
+                        ? "No registered customers found in the system."
+                        : "No customers found matching your search criteria."}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  filtered.map((c) => (
+                    <tr key={c.id} className="hover:bg-paper/50 transition-colors">
+                      {/* Customer Avatar & Name */}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <span className="w-9 h-9 rounded-full bg-brand-tint text-brand-ink font-bold flex items-center justify-center text-sm uppercase">
+                            {c.fullName.charAt(0)}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-ink">{c.fullName}</p>
+                            <span className="text-[12px] text-ink-3">Member since {formatDate(c.joinedAt)}</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Contact Info */}
+                      <td className="py-3.5 px-4 text-ink-2">
+                        <div className="flex items-center gap-1.5 text-xs">
+                          <Mail className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                          <span className="truncate max-w-[190px]">{c.email}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-ink-3 mt-1">
+                          <Phone className="w-3.5 h-3.5 text-ink-3 shrink-0" />
+                          <span>{c.phone}</span>
+                        </div>
+                      </td>
+
+                      {/* Delivery Address */}
+                      <td className="py-3.5 px-4 text-ink-2 max-w-[240px]">
+                        <p className="text-xs text-ink-2 line-clamp-2 leading-relaxed" title={c.address}>
+                          {c.address}
+                        </p>
+                      </td>
+
+                      {/* Orders */}
+                      <td className="py-3.5 px-4 num font-bold text-ink whitespace-nowrap">
+                        {c.totalOrders} {c.totalOrders === 1 ? "order" : "orders"}
+                      </td>
+
+                      {/* Lifetime Spend */}
+                      <td className="py-3.5 px-4 num font-black text-ink whitespace-nowrap">
+                        {lkr(c.totalSpent)}
+                      </td>
+
+                      {/* Account Status */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <StatusMark tone={c.status === "ACTIVE" ? "positive" : "critical"}>
+                          {c.status}
+                        </StatusMark>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setSelectedCustomer(c)}
+                            className="btn btn-sm btn-ghost p-1.5"
+                            title="View Profile & Address"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => toggleStatus(c)}
+                            disabled={actionBusy === c.id}
+                            className={`btn btn-sm ${
+                              c.status === "ACTIVE"
+                                ? "btn-secondary text-negative hover:bg-negative/10"
+                                : "btn-secondary text-positive hover:bg-positive/10"
+                            }`}
+                          >
+                            {actionBusy === c.id ? "Saving…" : c.status === "ACTIVE" ? "Block" : "Activate"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      </LoadState>
 
       {/* Customer Profile Modal */}
       {selectedCustomer && (
@@ -317,13 +329,11 @@ export default function AdminCustomersPage() {
           footer={
             <div className="flex items-center justify-between w-full">
               <button
-                onClick={() => {
-                  toggleStatus(selectedCustomer.id);
-                  setSelectedCustomer((prev) => prev ? { ...prev, status: prev.status === "ACTIVE" ? "BLOCKED" : "ACTIVE" } : null);
-                }}
+                onClick={() => toggleStatus(selectedCustomer)}
+                disabled={actionBusy === selectedCustomer.id}
                 className={`btn ${selectedCustomer.status === "ACTIVE" ? "btn-secondary text-negative" : "btn-primary font-bold"}`}
               >
-                {selectedCustomer.status === "ACTIVE" ? "Suspend Account" : "Reactivate Account"}
+                {selectedCustomer.status === "ACTIVE" ? "Suspend / Block Account" : "Reactivate Account"}
               </button>
               <button onClick={() => setSelectedCustomer(null)} className="btn btn-secondary">
                 Close
@@ -343,24 +353,30 @@ export default function AdminCustomersPage() {
               </div>
               <div>
                 <span className="text-[11px] font-bold text-ink-3 uppercase block">Total Orders</span>
-                <span className="font-black text-ink num mt-0.5 inline-block text-lg">{selectedCustomer.totalOrders}</span>
+                <span className="font-black text-ink num mt-0.5 inline-block text-lg">
+                  {selectedCustomer.totalOrders}
+                </span>
               </div>
               <div>
                 <span className="text-[11px] font-bold text-ink-3 uppercase block">Lifetime Value</span>
-                <span className="font-black text-brand num mt-0.5 inline-block text-lg">{lkr(selectedCustomer.totalSpent)}</span>
+                <span className="font-black text-brand num mt-0.5 inline-block text-lg">
+                  {lkr(selectedCustomer.totalSpent)}
+                </span>
               </div>
               <div>
                 <span className="text-[11px] font-bold text-ink-3 uppercase block">Inquiries / Complaints</span>
-                <span className="font-bold text-ink num mt-0.5 inline-block">{selectedCustomer.complaintsCount} logged</span>
+                <span className="font-bold text-ink num mt-0.5 inline-block">
+                  {selectedCustomer.complaintsCount} logged
+                </span>
               </div>
             </div>
 
             <div className="border border-line rounded-xl p-4 bg-white space-y-3">
               <h4 className="text-[13px] font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-brand" /> Default Shipping Address
+                <MapPin className="w-4 h-4 text-brand" /> Delivery Shipping Address
               </h4>
-              <p className="text-[14px] text-ink-2 leading-relaxed bg-paper/40 p-3 rounded-lg border border-line">
-                {selectedCustomer.address}, {selectedCustomer.city}, {selectedCustomer.state} - {selectedCustomer.pincode}
+              <p className="text-[14px] text-ink-2 leading-relaxed bg-paper/40 p-3 rounded-lg border border-line font-medium">
+                {selectedCustomer.address}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                 <div className="flex items-center gap-2 text-ink-2">

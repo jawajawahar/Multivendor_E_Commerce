@@ -6,10 +6,16 @@ import com.hashnate.marketplace.seetu.security.Caller;
 import com.hashnate.marketplace.seetu.service.SeetuService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Shopper-facing seetu endpoints. Browsing groups is public; everything else needs a signed-in user. */
@@ -79,5 +85,43 @@ public class SeetuController {
             @RequestHeader(value = "X-User-Roles", required = false) String roles) {
         InstallmentView paid = seetuService.payOnline(id, Caller.from(userId, email, roles));
         return ResponseEntity.ok(ApiResponse.ok(paid, "Month " + paid.monthNumber() + " paid"));
+    }
+
+    @PostMapping(value = "/installments/{id}/submit-slip", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<InstallmentView>> submitSlip(
+            @PathVariable("id") Long id,
+            @RequestParam("bankName") String bankName,
+            @RequestParam("reference") String reference,
+            @RequestParam(value = "depositDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate depositDate,
+            @RequestParam(value = "notes", required = false) String notes,
+            @RequestParam("slip") MultipartFile slip,
+            @RequestHeader(value = "X-User-Id", required = false) String userId,
+            @RequestHeader(value = "X-User-Email", required = false) String email,
+            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        InstallmentView submitted = seetuService.submitBankSlip(
+                id, bankName, reference, depositDate, notes, slip, Caller.from(userId, email, roles));
+        return ResponseEntity.ok(ApiResponse.ok(
+                submitted, "Bank slip submitted for Month " + submitted.monthNumber() + ". Waiting for admin verification."));
+    }
+
+    @GetMapping("/installments/{id}/slip")
+    public ResponseEntity<byte[]> viewSlip(
+            @PathVariable("id") Long id,
+            @RequestHeader(value = "X-User-Id", required = false) String userId,
+            @RequestHeader(value = "X-User-Email", required = false) String email,
+            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        SlipPayload payload = seetuService.getInstallmentSlip(id, Caller.from(userId, email, roles));
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        try {
+            if (payload.contentType() != null && !payload.contentType().isBlank()) {
+                mediaType = MediaType.parseMediaType(payload.contentType());
+            }
+        } catch (Exception ignored) {}
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(mediaType);
+        headers.setContentDisposition(ContentDisposition.inline()
+                .filename(payload.fileName() != null ? payload.fileName() : ("slip-" + id))
+                .build());
+        return new ResponseEntity<>(payload.data(), headers, HttpStatus.OK);
     }
 }
