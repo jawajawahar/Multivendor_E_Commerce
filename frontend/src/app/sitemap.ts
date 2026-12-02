@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://20.198.121.217:3000";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://jawa-market.duckdns.org";
 const API_GATEWAY_URL = process.env.API_GATEWAY_URL || "http://localhost:8080";
 
 async function safeJson<T>(url: string): Promise<T | null> {

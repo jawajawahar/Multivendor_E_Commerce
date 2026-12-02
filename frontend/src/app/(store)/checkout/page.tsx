@@ -46,10 +46,22 @@ export default function CheckoutPage() {
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountAmount: number } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [useWallet, setUseWallet] = useState(false);
   const [buyerStats, setBuyerStats] = useState<{ orderCount: number; lifetimeSpend: number }>({
     orderCount: 0,
     lifetimeSpend: 0,
   });
+
+  useEffect(() => {
+    if (!session) return;
+    fetch(`/api/wallet?userId=${session.userId}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.data) setWalletBalance(Number(j.data.balance ?? 0));
+      })
+      .catch(() => {});
+  }, [session]);
 
   useEffect(() => {
     fetch("/api/settings", { cache: "no-store" })
@@ -141,7 +153,8 @@ export default function CheckoutPage() {
   const subtotal = cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const shipping = shippingFor(subtotal);
   const promoDiscount = appliedPromo ? Math.min(subtotal + shipping, appliedPromo.discountAmount) : 0;
-  const total = Math.max(0, subtotal + shipping - promoDiscount);
+  const walletApplied = useWallet ? Math.min(walletBalance, Math.max(0, subtotal + shipping - promoDiscount)) : 0;
+  const total = Math.max(0, subtotal + shipping - promoDiscount - walletApplied);
   const fullAddress = [address, city, pincode].filter(Boolean).join(", ");
 
   const estimatedCommission = cart.reduce((sum, item) => {
@@ -201,6 +214,20 @@ export default function CheckoutPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "REDEEM_COUPON", code: appliedPromo.code }),
+        }).catch(() => {});
+      }
+
+      if (walletApplied > 0) {
+        await fetch("/api/wallet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: session.userId,
+            action: "DEBIT",
+            amount: walletApplied,
+            title: "Applied at Checkout",
+            reference: order.orderNumber,
+          }),
         }).catch(() => {});
       }
 
@@ -848,6 +875,31 @@ export default function CheckoutPage() {
                       Remove
                     </button>
                   </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-slate-800">Store Wallet Credit</p>
+                  <p className="text-xs text-slate-500 mt-0.5 num">
+                    Available balance: <strong className="text-slate-900">{lkr(walletBalance)}</strong>
+                    {walletApplied > 0 && <span className="text-emerald-700 font-semibold"> · Applying -{lkr(walletApplied)}</span>}
+                  </p>
+                </div>
+                {walletBalance > 0 ? (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useWallet}
+                      onChange={(e) => setUseWallet(e.target.checked)}
+                      className="w-4 h-4 accent-slate-900 rounded"
+                    />
+                    Apply credit
+                  </label>
+                ) : (
+                  <Link href="/wallet" className="text-xs font-semibold text-brand hover:underline">
+                    Top up wallet
+                  </Link>
                 )}
               </div>
 

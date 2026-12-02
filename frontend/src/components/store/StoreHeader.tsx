@@ -156,6 +156,9 @@ function AccountMenu() {
           <Link href="/wishlist" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-ink-2 hover:bg-paper">
             Saved items
           </Link>
+          <Link href="/wallet" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-ink-2 hover:bg-paper">
+            Wallet & credit
+          </Link>
           <Link href="/seetu/mine" onClick={() => setOpen(false)} className="block px-3.5 py-2 text-ink-2 hover:bg-paper">
             Your seetu
           </Link>
