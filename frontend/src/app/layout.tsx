@@ -1,9 +1,28 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://20.198.121.217:3000";
+
 export const metadata: Metadata = {
-  title: "Multi-Vendor Marketplace — Electronics from independent stores",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Multi-Vendor Marketplace — Electronics from independent stores",
+    template: "%s | Multi-Vendor Marketplace",
+  },
   description: "Cameras, audio, phones and gear from independent electronics stores. One bag, one checkout.",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "Multi-Vendor Marketplace",
+    title: "Multi-Vendor Marketplace — Electronics from independent stores",
+    description: "Cameras, audio, phones and gear from independent electronics stores. One bag, one checkout.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Multi-Vendor Marketplace",
+    description: "Cameras, audio, phones and gear from independent electronics stores. One bag, one checkout.",
+  },
   icons: {
     icon: "/favicon-icon.png?v=2",
     shortcut: "/favicon-icon.png?v=2",

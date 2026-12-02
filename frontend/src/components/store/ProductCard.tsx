@@ -48,7 +48,14 @@ function Price({ product, large }: { product: Product; large?: boolean }) {
   );
 }
 
-function AddButton({ added, onAdd, name }: { added: boolean; onAdd: () => void; name: string }) {
+function AddButton({ added, onAdd, name, disabled }: { added: boolean; onAdd: () => void; name: string; disabled?: boolean }) {
+  if (disabled) {
+    return (
+      <span className="text-[11px] font-semibold text-ink-3 bg-paper border border-line px-2 py-1 rounded shrink-0">
+        Out of stock
+      </span>
+    );
+  }
   return (
     <button
       onClick={onAdd}
@@ -184,7 +191,7 @@ export function ProductCard({ product }: { product: Product }) {
         )}
         <div className="mt-auto pt-4 flex items-end justify-between gap-3">
           <Price product={product} />
-          <AddButton added={added} onAdd={add} name={product.name} />
+          <AddButton added={added} onAdd={add} name={product.name} disabled={product.stock === 0} />
         </div>
       </div>
     </article>
@@ -218,7 +225,7 @@ export function FeatureCard({ product, note }: { product: Product; note: string 
         <p className="mt-2 text-[15px] text-ink-2 line-clamp-2">{product.description}</p>
         <div className="mt-5 flex items-end justify-between gap-3">
           <Price product={product} large />
-          <AddButton added={added} onAdd={add} name={product.name} />
+          <AddButton added={added} onAdd={add} name={product.name} disabled={product.stock === 0} />
         </div>
       </div>
     </article>
@@ -259,7 +266,13 @@ export function ProductRow({ product }: { product: Product }) {
       </div>
       <div className="flex flex-col items-end gap-3 shrink-0">
         <Price product={product} />
-        <button onClick={add} className={`btn btn-sm ${added ? "bg-positive text-white" : "btn-dark"}`}>{added ? "Added" : "Add to bag"}</button>
+        {product.stock === 0 ? (
+          <span className="text-[12px] font-semibold text-ink-3 bg-paper border border-line px-2.5 py-1 rounded">
+            Out of stock
+          </span>
+        ) : (
+          <button onClick={add} className={`btn btn-sm ${added ? "bg-positive text-white" : "btn-dark"}`}>{added ? "Added" : "Add to bag"}</button>
+        )}
       </div>
     </article>
   );
